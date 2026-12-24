@@ -82,3 +82,15 @@ node tests/e2e/check-screen.mjs "$SHOTS/console-initial.png" "$SHOTS/console.png
 adb -s "$DEVICE" reverse --remove tcp:18443
 adb -s "$DEVICE" reverse --remove tcp:12222
 ```
+
+## 中英文
+
+iOS 预构建完成后，运行 `node tests/e2e/check-locales.mjs`，核对生成的中英文局域网权限说明，并确保没有声明未使用的 Face ID 权限。
+
+原有中文流程请在首选语言为中文、应用语言跟随系统的设备上运行。另用同样设置的干净手机和全新替身服务运行以下流程。
+
+```sh
+maestro --device "$DEVICE" test tests/e2e/language.yaml
+```
+
+核对英文登录页、实例列表和详情截图，检查小屏上的 Instances 标题、按钮、资源数据和单位完整可见。流程会重启应用验证英文偏好，再在已登录时切回简体中文，最后恢复跟随系统。将系统语言改为英文或法文，重新打开应用应显示 Sign in。

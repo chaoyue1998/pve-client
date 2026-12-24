@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocalNetworkUsageDescription": "Connect to Proxmox VE servers and SSH hosts on your local network."
+  }
+}

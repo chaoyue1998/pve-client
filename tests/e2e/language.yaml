@@ -1,0 +1,79 @@
+appId: com.pveclient.mobile
+---
+# Start on a clean phone with Chinese as its preferred language.
+- launchApp
+- extendedWaitUntil:
+    visible: "登录"
+    timeout: 30000
+- tapOn: "登录"
+- assertVisible: "请填写服务器域名或 IP，可附带端口。仅支持 HTTPS。"
+- tapOn:
+    id: "language"
+- tapOn: "English"
+- assertVisible: "Sign in"
+- assertNotVisible: "登录"
+- assertVisible: 'Enter a hostname or IP address with an optional port\. Only HTTPS is supported\.'
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- takeScreenshot: login-en
+- tapOn:
+    id: "server"
+- inputText: "127.0.0.1:18443"
+- tapOn:
+    id: "username"
+- inputText: "demo@pve"
+- swipe:
+    start: "55%,45%"
+    end: "55%,17%"
+    duration: 450
+- tapOn:
+    id: "password"
+- inputText: "demo"
+- tapOn: "Sign in"
+- assertVisible: "Trust and sign in"
+- tapOn: "Cancel"
+- tapOn: "Sign in"
+- tapOn: "Trust and sign in"
+- runFlow:
+    when:
+      visible: "保存密码[?？]|Save Password[?]?"
+    commands:
+      - tapOn: "以后|Not Now|Later"
+- assertVisible: "Alpha"
+- assertVisible: "Hosts"
+- assertVisible: "Instances"
+- takeScreenshot: inventory-en
+- tapOn: "Alpha"
+- assertVisible: "Instance details"
+- assertVisible: "Running"
+- assertVisible: ".*Memory.*"
+- assertVisible: ".*Uptime.*"
+- assertVisible: '.*192\.0\.2\.101.*'
+- assertVisible: "Open console"
+- assertVisible: "1d 2h"
+- assertVisible: "2 cores"
+- takeScreenshot: alpha-details-en
+- tapOn: "Force stop"
+- assertVisible: "Confirm force stop"
+- tapOn: "Cancel"
+- assertVisible: "Running"
+- tapOn: "Back to list"
+- tapOn:
+    id: "language"
+- tapOn: "简体中文"
+- assertVisible: "宿主机"
+- runFlow: flows/alpha.yaml
+- tapOn: "返回列表"
+- tapOn:
+    id: "language"
+- tapOn: "English"
+- assertVisible: "Hosts"
+- tapOn:
+    id: "language"
+- tapOn: "System default"
+- assertVisible: "宿主机"
+- tapOn: "退出登录"
+- assertVisible: "登录"

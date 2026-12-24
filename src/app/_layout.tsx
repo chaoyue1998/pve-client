@@ -3,9 +3,11 @@ import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 
 import { color } from '@/components/ui';
+import { useSystemLanguage } from '@/lib/i18n';
 import { SessionProvider } from '@/lib/workspace';
 
 export default function Layout() {
+  useSystemLanguage();
   return (
     <ThemeProvider value={DarkTheme}>
       <StatusBar style="light" />

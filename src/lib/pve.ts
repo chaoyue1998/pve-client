@@ -1,3 +1,6 @@
+import type { TFunction } from 'i18next';
+
+import type en from '@/locales/en.json';
 import { transport } from './transport';
 
 export type Guest = {
@@ -30,19 +33,19 @@ export function statusOf(vm: Guest) {
   return vm.status;
 }
 
-export function statusLabel(vm: Guest) {
+export function statusLabel(t: TFunction, vm: Guest) {
   switch (statusOf(vm)) {
-    case 'running': return '运行中';
-    case 'stopped': return '已停止';
-    case 'paused': return '已暂停';
-    default: return '未知';
+    case 'running': return t('running');
+    case 'stopped': return t('stopped');
+    case 'paused': return t('paused');
+    default: return t('unknown');
   }
 }
 
 export function serverOrigin(input: string) {
   const address = input.trim().replace(/^https:\/\//i, '').replace(/\/$/, '');
   if (!/^(\[[a-f0-9:.]+\]|[a-z0-9._-]+)(:\d{1,5})?$/i.test(address)) {
-    throw new Error('请填写服务器域名或 IP，可附带端口。仅支持 HTTPS。');
+    throw new AppError('address');
   }
   try {
     const url = new URL('https://' + address);
@@ -50,16 +53,37 @@ export function serverOrigin(input: string) {
     if (!url.hostname || url.port === '0') throw new Error();
     return url.origin;
   } catch {
-    throw new Error('服务器地址或端口无效。');
+    throw new AppError('invalidAddress');
   }
 }
 
-export class Expired extends Error {}
-export function message(error: unknown) {
-  if (error instanceof Error && /[\u4e00-\u9fff]/.test(error.message)) {
-    return error.message.slice(error.message.search(/[\u4e00-\u9fff]/), 240);
+export type Problem = keyof typeof en.errors | number;
+
+export class AppError extends Error {
+  constructor(readonly problem: Problem) {
+    super(String(problem));
   }
-  return '连接失败，请检查服务器地址、网络和本地网络权限。';
+}
+export class Expired extends AppError {}
+
+// Native errors can contain request parameters. Only show known, localized reasons.
+export function problemOf(error: unknown): Problem {
+  if (error instanceof AppError) return error.problem;
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+  switch (code) {
+    case 'ERR_CERT_CHANGED': return 'certificate';
+    case 'ERR_FINGERPRINT': return 'fingerprint';
+    case 'ERR_REQUEST': return 'request';
+    case 'ERR_CONSOLE_ADDRESS': return 'consoleAddress';
+    case 'ERR_CONSOLE_DATA': return 'consoleData';
+    case 'ERR_CONSOLE_SEND': return 'consoleSend';
+    case 'ERR_CONSOLE_DISCONNECTED': return 'consoleDisconnected';
+    default: return 'connection';
+  }
+}
+
+export function message(t: TFunction, problem: Problem) {
+  return typeof problem === 'number' ? t('httpError', { status: problem }) : t(`errors.${problem}`);
 }
 
 const enc = encodeURIComponent;
@@ -71,12 +95,12 @@ async function api<T>(origin: string, pin: string, route: string, headers: Recor
   if (body !== null) headers['Content-Type'] = 'application/x-www-form-urlencoded';
   const response = await transport.request(origin + '/api2/json' + route, pin, headers, body);
   if (response.status === 401) {
-    if (route === '/access/ticket') throw new Error('登录失败，请核对用户名、认证域和密码。');
-    throw new Expired('登录已过期，请重新登录。');
+    if (route === '/access/ticket') throw new AppError('login');
+    throw new Expired('expired');
   }
-  if (response.status === 403) throw new Error('此账号没有执行该操作的权限。');
+  if (response.status === 403) throw new AppError('forbidden');
   if (response.status < 200 || response.status >= 300) {
-    throw new Error('服务器未能完成操作（HTTP ' + response.status + '），请刷新确认状态。');
+    throw new AppError(response.status);
   }
   try {
     const { data } = JSON.parse(response.body);
@@ -85,7 +109,7 @@ async function api<T>(origin: string, pin: string, route: string, headers: Recor
     if (data == null) throw new Error();
     return data;
   } catch {
-    throw new Error('服务器返回的数据无效，请确认地址指向 PVE。');
+    throw new AppError('response');
   }
 }
 
@@ -99,8 +123,8 @@ export class Pve {
     const auth = await api<{ticket: string; CSRFPreventionToken: string; NeedTFA?: boolean}>(
       origin, pin, '/access/ticket', {}, 'username=' + enc(username) + '&password=' + enc(password)
     );
-    if (auth.NeedTFA || auth.ticket?.startsWith('PVE:!tfa!')) throw new Error('该账号需要双因素认证，目前仅支持密码登录。');
-    if (!auth.ticket || !auth.CSRFPreventionToken) throw new Error('未获取到完整的登录票据。');
+    if (auth.NeedTFA || auth.ticket?.startsWith('PVE:!tfa!')) throw new AppError('tfa');
+    if (!auth.ticket || !auth.CSRFPreventionToken) throw new AppError('ticket');
     return new Pve(origin, username, pin, 'PVEAuthCookie=' + enc(auth.ticket), auth.CSRFPreventionToken);
   }
 
@@ -112,7 +136,7 @@ export class Pve {
 
   async guests() {
     const rows = await this.request<Guest[]>('/cluster/resources?type=vm');
-    if (!Array.isArray(rows)) throw new Error('未能读取实例列表。');
+    if (!Array.isArray(rows)) throw new AppError('guests');
     return rows.filter(vm => (vm.type === 'qemu' || vm.type === 'lxc') && !vm.template && vm.node
       && Number.isSafeInteger(vm.vmid)).sort((a, b) => a.vmid - b.vmid);
   }
@@ -121,7 +145,7 @@ export class Pve {
     const [nodes, guests] = await Promise.all([
       this.request<Omit<Host, 'guests'>[]>('/nodes'), this.guests(),
     ]);
-    if (!Array.isArray(nodes)) throw new Error('未能读取宿主机列表。');
+    if (!Array.isArray(nodes)) throw new AppError('hosts');
     return nodes.filter(host => host.node).map(host => ({
       ...host, guests: guests.filter(vm => vm.node === host.node && statusOf(vm) !== 'stopped'),
     })).sort((a, b) => a.node.localeCompare(b.node));
@@ -129,7 +153,7 @@ export class Pve {
 
   async hostPower(node: string, action: HostAction) {
     const result = await this.request<null>('/nodes/' + enc(node) + '/status', 'command=' + action);
-    if (result !== null) throw new Error('未能确认宿主机是否接收了请求。');
+    if (result !== null) throw new AppError('hostRequest');
   }
 
   async current(vm: Guest) {
@@ -144,7 +168,7 @@ export class Pve {
   async power(vm: Guest, action: Action, signal: AbortSignal) {
     const upid = await this.request<string>(path(vm) + '/status/' + action, '');
     const node = /^UPID:([^:]+):/.exec(upid)?.[1];
-    if (!node) throw new Error('未获得任务编号，请刷新确认状态。');
+    if (!node) throw new AppError('taskId');
     const deadline = Date.now() + 120_000;
     let finished = false;
     const expected = action === 'start' || action === 'reboot' ? 'running' : 'stopped';
@@ -153,7 +177,7 @@ export class Pve {
         const task = await this.request<{status: string; exitstatus?: string}>(
           '/nodes/' + enc(node) + '/tasks/' + enc(upid) + '/status');
         if (task.status === 'stopped') {
-          if (task.exitstatus !== 'OK') throw new Error('操作未成功，请在 PVE 任务记录中查看原因。');
+          if (task.exitstatus !== 'OK') throw new AppError('task');
           finished = true;
         }
       }
@@ -163,13 +187,13 @@ export class Pve {
       }
       await wait();
     }
-    throw new Error('等待任务超时，任务可能仍在执行。请刷新确认状态。');
+    throw new AppError('timeout');
   }
 
   async console(vm: Guest) {
     const proxy = await this.request<{port: number; ticket: string; password?: string}>(
       path(vm) + '/vncproxy', 'websocket=1');
-    if (!proxy.ticket || !proxy.port) throw new Error('未获得控制台票据。');
+    if (!proxy.ticket || !proxy.port) throw new AppError('consoleTicket');
     const url = this.origin.replace(/^https:/, 'wss:') + '/api2/json' + path(vm)
       + '/vncwebsocket?port=' + enc(proxy.port) + '&vncticket=' + enc(proxy.ticket);
     return { url, cookie: this.cookie, password: proxy.password || proxy.ticket };

@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSLocalNetworkUsageDescription": "连接局域网内的 Proxmox VE 服务器和 SSH 主机。"
+  }
+}

@@ -88,9 +88,9 @@ class PveTransportModule : Module() {
       }
     }
     AsyncFunction("send") { id: String, data: String ->
-      val bytes = data.decodeBase64() ?: throw CodedException("ERR_NETWORK", "控制台数据无效。", null)
+      val bytes = data.decodeBase64() ?: throw CodedException("ERR_CONSOLE_DATA", "Invalid base64 payload", null)
       if (synchronized(sockets) { sockets[id]?.send(bytes) } != true) {
-        throw CodedException("ERR_NETWORK", "控制台连接已断开。", null)
+        throw CodedException("ERR_CONSOLE_DISCONNECTED", "WebSocket disconnected", null)
       }
     }
     AsyncFunction("close") { id: String ->
@@ -114,7 +114,7 @@ class PveTransportModule : Module() {
       return request
     } catch (_: IllegalArgumentException) {
       // URL and headers can contain tickets. Never expose exceptions with their values.
-      throw CodedException("ERR_NETWORK", "服务器地址或请求参数无效。", null)
+      throw CodedException("ERR_REQUEST", "Invalid PVE request", null)
     }
   }
 
@@ -129,8 +129,8 @@ class PveTransportModule : Module() {
         val actual = trust.observed
         when {
           actual != null && pin == null -> promise.resolve(actual)
-          actual != null && actual != pin -> promise.reject("ERR_CERT_CHANGED", "服务器证书已更改，请重新核对指纹。", null)
-          else -> promise.reject("ERR_NETWORK", "无法连接服务器，请检查地址与网络。", null)
+          actual != null && actual != pin -> promise.reject("ERR_CERT_CHANGED", "Certificate mismatch", null)
+          else -> promise.reject("ERR_NETWORK", "PVE connection failed", null)
         }
       }
 

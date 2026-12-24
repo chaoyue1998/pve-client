@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput,
   View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,16 +9,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Guest, statusLabel, statusOf, titleOf } from '@/lib/pve';
 import type { Target, WorkspaceState as Workspace } from '@/lib/workspace';
 import { Console } from './console';
+import { LanguagePicker } from './language';
 import { GuestDetails } from './details';
 import { Ssh } from './ssh';
 import { color, Icon, IconButton, styles as s } from './ui';
 
-const types = { all: '全部', qemu: '虚拟机', lxc: '容器' } as const;
-type Filter = keyof typeof types;
+const types = ['all', 'qemu', 'lxc'] as const;
+type Filter = typeof types[number];
 
 function Inventory({ workspace: w, selected, onSelect }: {
   workspace: Workspace; selected?: Guest; onSelect: (vm: Guest) => void;
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const rows = w.guests.filter(vm => (filter === 'all' || filter === vm.type) &&
@@ -27,11 +30,11 @@ function Inventory({ workspace: w, selected, onSelect }: {
   function row(vm: Guest) {
     const name = titleOf(vm);
     const running = statusOf(vm) === 'running';
-    const status = statusLabel(vm);
+    const status = statusLabel(t, vm);
     const active = selected?.vmid === vm.vmid;
     return (
       <View style={[b.card, s.row, { gap: 0 }, active && { borderColor: color.orange }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityHint={'查看实例详情，' + status}
+        <Pressable accessibilityRole="button" accessibilityLabel={name} accessibilityHint={t('detailsHint', { status })}
           disabled={busy} onPress={() => onSelect(vm)}
           style={({ pressed }) => [s.row, { flex: 1, paddingVertical: 16, paddingLeft: 13 }, pressed && s.dim]}>
           <View style={b.device}><Icon name={vm.type} tint={vm.type === 'qemu' ? color.blue : color.orange} /></View>
@@ -40,7 +43,7 @@ function Inventory({ workspace: w, selected, onSelect }: {
             <Text numberOfLines={1} style={s.small}>{vm.type === 'qemu' ? 'VM' : 'CT'} {vm.vmid}  ·  {vm.node}</Text>
           </View>
         </Pressable>
-        <Pressable accessibilityLabel={status} accessibilityHint={'查看 ' + name + ' 详情'}
+        <Pressable accessibilityLabel={status} accessibilityHint={t('viewDetails', { name })}
           disabled={busy} onPress={() => onSelect(vm)}
           style={[s.row, { gap: 5, alignSelf: 'stretch', paddingLeft: 8, paddingRight: 12 }]}>
           <View style={[b.dot, { backgroundColor: running ? color.green : color.muted }]} />
@@ -52,34 +55,37 @@ function Inventory({ workspace: w, selected, onSelect }: {
   }
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 8 }}>
-      <View style={[s.row, { gap: 0, paddingBottom: 16 }]}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={s.title}>实例</Text>
-          <Text style={s.small} numberOfLines={1}>{w.client.username}  ·  {w.client.origin.slice(8)}</Text>
-        </View>
-        {!selected && <Pressable accessibilityRole="button" accessibilityLabel="宿主机" disabled={busy}
+      <View style={[s.row, { gap: 0 }]}>
+        <Text style={[s.title, { flex: 1, fontSize: 24 }]}>{t('instances')}</Text>
+        <LanguagePicker compact disabled={busy} />
+        <IconButton label={t('refresh')} name="refresh" onPress={() => w.refresh()} disabled={busy || w.refreshing} />
+        <IconButton label={t('signOut')} name="logout" onPress={() => w.logout()} disabled={busy} />
+      </View>
+      <View style={[s.row, { marginBottom: 8, minHeight: 36 }]}>
+        <Text style={[s.small, { flex: 1 }]} numberOfLines={1}>
+          {w.client.username}  ·  {w.client.origin.slice(8)}
+        </Text>
+        {!selected && <Pressable accessibilityRole="button" accessibilityLabel={t('hosts')} disabled={busy}
           onPress={() => router.push('/hosts')}
           style={({ pressed }) => [s.row, { minHeight: 44, paddingHorizontal: 8, gap: 5 }, pressed && s.dim]}>
           <Icon name="server" tint={color.orange} size={17} />
-          <Text style={[s.label, { color: color.orange }]}>宿主机</Text>
+          <Text style={[s.label, { color: color.orange }]}>{t('hosts')}</Text>
         </Pressable>}
-        <IconButton label="刷新" name="refresh" onPress={() => w.refresh()} disabled={busy || w.refreshing} />
-        <IconButton label="退出登录" name="logout" onPress={() => w.logout()} disabled={busy} />
       </View>
       <View style={[s.input, { marginBottom: 14 }]}>
         <Icon name="search" size={18} />
-        <TextInput accessibilityLabel="搜索实例" placeholder="名称、编号或节点" placeholderTextColor={color.muted}
+        <TextInput accessibilityLabel={t('search')} placeholder={t('searchHint')} placeholderTextColor={color.muted}
           value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
           style={[s.textInput, { minHeight: 43, fontSize: 15 }]} />
-        {!!query && <IconButton name="close" label="清空搜索" onPress={() => setQuery('')} />}
+        {!!query && <IconButton name="close" label={t('clearSearch')} onPress={() => setQuery('')} />}
       </View>
       <View style={[s.row, { gap: 6, paddingBottom: 14 }]}>
-        {(Object.keys(types) as Filter[]).map(type => {
+        {types.map(type => {
           const active = filter === type;
           const total = type === 'all' ? w.guests.length : w.guests.filter(vm => vm.type === type).length;
           return <Pressable key={type} accessibilityRole="button" accessibilityState={{ selected: active }}
             onPress={() => setFilter(type)} style={[b.filter, active && { backgroundColor: color.raised }]}>
-            <Text style={[s.hint, active && { color: color.orange, fontWeight: '600' }]}>{types[type]} {total}</Text>
+            <Text style={[s.hint, { textAlign: 'center' }, active && { color: color.orange, fontWeight: '600' }]}>{t(`filters.${type}`)} {total}</Text>
           </Pressable>;
         })}
       </View>
@@ -93,9 +99,9 @@ function Inventory({ workspace: w, selected, onSelect }: {
         ListEmptyComponent={w.refreshing ? undefined : (
           <View style={s.center}>
             <Icon name="server" size={34} />
-            <Text style={s.hint}>{w.guests.length ? '没有匹配的实例' : w.error ? '未能获取实例' : '此账号暂无可见的虚拟机或容器'}</Text>
+            <Text style={s.hint}>{w.guests.length ? t('noMatch') : w.error ? t('loadFailed') : t('empty')}</Text>
             <Pressable onPress={() => { setFilter('all'); setQuery(''); void w.refresh(); }}>
-              <Text style={[s.label, { color: color.orange, padding: 12 }]}>重新加载</Text>
+              <Text style={[s.label, { color: color.orange, padding: 12 }]}>{t('reload')}</Text>
             </Pressable>
           </View>
         )} />
@@ -104,15 +110,16 @@ function Inventory({ workspace: w, selected, onSelect }: {
 }
 
 function Overview({ guests }: { guests: Guest[] }) {
+  const { t } = useTranslation();
   const running = guests.filter(vm => statusOf(vm) === 'running');
   const nodes = new Set(guests.map(vm => vm.node)).size;
   return (
     <View style={s.center}>
       <Image source={require('../../assets/pve-mark.png')} style={{ width: 150, height: 150, marginBottom: -22 }} />
-      <Text style={s.title}>选择一个实例</Text>
-      <Text style={s.hint}>查看实例详情，连接控制台、使用 SSH 或管理电源</Text>
+      <Text style={s.title}>{t('select')}</Text>
+      <Text style={s.hint}>{t('overview')}</Text>
       <View style={[s.row, { marginTop: 16, gap: 28 }]}>
-        {[[nodes, '节点'], [guests.length, '实例'], [running.length, '运行中']].map(([count, title]) =>
+        {[[nodes, t('nodes')], [guests.length, t('instances')], [running.length, t('running')]].map(([count, title]) =>
           <View key={title} style={{ alignItems: 'center', gap: 4 }}>
             <Text style={s.title}>{count}</Text><Text style={s.hint}>{title}</Text>
           </View>)}
@@ -124,12 +131,12 @@ function Overview({ guests }: { guests: Guest[] }) {
 export function Browser({ workspace, detail, target }: {
   workspace: Workspace; detail?: Guest; target?: Target;
 }) {
+  const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const wide = width >= 760 && height >= 510;
   const [full, setFull] = useState(false);
   const [connected, setConnected] = useState(false);
   const selected = target?.vm ?? detail;
-  const split = wide && (!target || !full);
   const close = () => router.canGoBack() ? router.back() : router.replace('/');
   function select(vm: Guest) {
     workspace.select(vm.vmid);
@@ -141,20 +148,20 @@ export function Browser({ workspace, detail, target }: {
   return (
     <SafeAreaView style={s.fill}>
       <View style={{ flexDirection: 'row', flex: 1 }}>
-        <View style={{ display: split || !selected ? 'flex' : 'none', width: split ? Math.min(380, width * 0.43) : '100%',
-          borderRightWidth: split ? 1 : 0, borderColor: color.line }}>
+        {(wide || !selected) && <View style={{ display: full ? 'none' : 'flex',
+          width: wide ? Math.min(380, width * 0.43) : '100%', borderRightWidth: wide ? 1 : 0, borderColor: color.line }}>
           <Inventory workspace={workspace} selected={selected} onSelect={select} />
-        </View>
+        </View>}
         {target ? (
           <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
             <View style={[s.row, { paddingHorizontal: 6, minHeight: height < 500 ? 44 : 55 }]}>
-              <IconButton name="back" label="断开连接" onPress={close} />
+              <IconButton name="back" label={t('disconnect')} onPress={close} />
               <View style={{ flex: 1 }}>
                 <Text style={s.name} numberOfLines={1}>{titleOf(target.vm)}</Text>
                 <Text style={s.small}>{target.mode === 'ssh' ? 'SSH' : 'noVNC'}  ·  {target.vm.node} / {target.vm.vmid}</Text>
               </View>
-              {connected && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>已连接</Text>}
-              {wide && <IconButton label={full ? '显示列表' : '全屏'} name={full ? 'collapse' : 'expand'}
+              {connected && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>{t('connected')}</Text>}
+              {wide && <IconButton label={full ? t('showList') : t('fullscreen')} name={full ? 'collapse' : 'expand'}
                 onPress={() => setFull(!full)} />}
             </View>
             <Viewport key={target.mode + target.vm.vmid} vm={target.vm} client={workspace.client}

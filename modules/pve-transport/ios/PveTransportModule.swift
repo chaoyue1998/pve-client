@@ -121,7 +121,7 @@ public final class PveTransportModule: Module {
 
     AsyncFunction("open") { [self] (id: String, address: String, pin: String, cookie: String, promise: Promise) in
       guard let url = endpoint(address, scheme: "wss") else {
-        return promise.reject("ERR_NETWORK", "控制台地址无效。")
+        return promise.reject("ERR_CONSOLE_ADDRESS", "Invalid WebSocket URL")
       }
       self.close(id)
       var request = URLRequest(url: url, timeoutInterval: 15)
@@ -143,11 +143,11 @@ public final class PveTransportModule: Module {
 
     AsyncFunction("send") { (id: String, data: String, promise: Promise) in
       guard let task = self.sockets[id]?.task, let bytes = Data(base64Encoded: data) else {
-        return promise.reject("ERR_NETWORK", "无法发送控制台数据。")
+        return promise.reject("ERR_CONSOLE_SEND", "WebSocket send failed")
       }
       task.send(.data(bytes)) { error in
         if error == nil { promise.resolve() }
-        else { promise.reject("ERR_NETWORK", "控制台连接已断开。") }
+        else { promise.reject("ERR_CONSOLE_DISCONNECTED", "WebSocket disconnected") }
       }
     }.runOnQueue(transportQueue)
 
@@ -166,7 +166,7 @@ public final class PveTransportModule: Module {
 
   private func http(_ address: String, pin: String?, headers: [String: String], body: String?, promise: Promise) {
     guard let url = endpoint(address, scheme: "https") else {
-      return promise.reject("ERR_NETWORK", "请输入有效的 HTTPS 地址。")
+      return promise.reject("ERR_REQUEST", "Invalid PVE request")
     }
     var request = URLRequest(url: url)
     request.httpMethod = body == nil ? "GET" : "POST"
@@ -179,14 +179,14 @@ public final class PveTransportModule: Module {
       session.finishTasksAndInvalidate()
       self?.requests.remove(session)
       guard let digest = delegate.fingerprint else {
-        return promise.reject("ERR_NETWORK", "无法获取证书，请检查服务器地址、端口和本地网络权限。")
+        return promise.reject("ERR_FINGERPRINT", "Certificate unavailable")
       }
       guard let pin else { return promise.resolve(digest) }
       guard digest == pin else {
-        return promise.reject("ERR_CERT_CHANGED", "服务器证书已更改，请重新核对指纹。")
+        return promise.reject("ERR_CERT_CHANGED", "Certificate mismatch")
       }
       guard error == nil, let response = response as? HTTPURLResponse, let data else {
-        return promise.reject("ERR_NETWORK", "连接服务器失败，请检查网络和服务器地址。")
+        return promise.reject("ERR_NETWORK", "PVE connection failed")
       }
       promise.resolve(["status": response.statusCode, "body": String(decoding: data, as: UTF8.self)])
     }.resume()

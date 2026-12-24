@@ -1,28 +1,30 @@
 import { router, useFocusEffect } from 'expo-router';
+import type { TFunction } from 'i18next';
 import { useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Expired, type Host, type HostAction, message, statusLabel, titleOf } from '@/lib/pve';
+import { AppError, Expired, type Host, type HostAction, message, type Problem, problemOf, statusLabel, statusOf, titleOf } from '@/lib/pve';
 import { confirmAction } from '@/lib/trust';
 import type { WorkspaceState } from '@/lib/workspace';
 import { Resources, uptime } from './resources';
 import { color, Field, Icon, IconButton, styles as s } from './ui';
 
-const labels = { shutdown: '关闭宿主机', reboot: '重启宿主机' };
 type Pending = { host: Host; action: HostAction };
 
-function affected(host: Host) {
-  return host.guests.map(vm => titleOf(vm) + ' (' + vm.vmid + ' · ' + statusLabel(vm) + ')').join('、');
+function affected(t: TFunction, host: Host) {
+  return host.guests.map(vm => titleOf(vm) + ' (' + vm.vmid + ' · ' + statusLabel(t, vm) + ')').join(t('separator'));
 }
 
 export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logout'>) {
+  const { t } = useTranslation();
   const [hosts, setHosts] = useState<Host[]>([]);
   const [expanded, setExpanded] = useState<string>();
   const [pending, setPending] = useState<Pending>();
   const [name, setName] = useState('');
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
+  const [notice, setNotice] = useState<HostAction>();
+  const [error, setError] = useState<{ problem: Problem; sent: boolean }>();
   const [busy, setBusy] = useState(true);
   const active = useRef(false);
   const locked = useRef(false);
@@ -31,8 +33,8 @@ export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logou
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
-    setNotice('');
-    setError('');
+    setNotice(undefined);
+    setError(undefined);
     let sent = false;
     try {
       const nodes = await client.hosts();
@@ -41,36 +43,38 @@ export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logou
       if (!request) return;
       const { action } = request;
       const host = nodes.find(n => n.node === request.host.node);
-      if (!host || host.status !== 'online') throw new Error('宿主机已离线或状态未知，操作已取消。');
+      if (!host || host.status !== 'online') throw new AppError('hostOffline');
       if (!submit) {
         setName('');
         setPending({ host, action });
         return;
       }
-      if (affected(host) !== affected(request.host)) {
-        throw new Error('受影响的实例已变化，请重新核对后再操作。');
+      const previous = request.host.guests;
+      if (host.guests.length !== previous.length || host.guests.some((vm, i) =>
+        vm.vmid !== previous[i].vmid || titleOf(vm) !== titleOf(previous[i]) || statusOf(vm) !== statusOf(previous[i]))) {
+        throw new AppError('affectedChanged');
       }
-      const confirm = await confirmAction(labels[action] + ' ' + host.node + '？',
-        '这会影响整台物理服务器。PVE 将处理该节点上的实例，当前连接可能中断。' +
-        (action === 'shutdown' ? '关机后需通过其他方式开机。' : ''),
-        '确认' + labels[action], true);
+      const title = t('question', { action: t(`hostActions.${action}`), name: host.node });
+      const confirm = await confirmAction(title,
+        t('hostWarning') + (action === 'shutdown' ? '\n' + t('shutdownWarning') : ''),
+        t(`confirmHost.${action}`), true);
       setPending(undefined);
       if (!confirm || !active.current) return;
       sent = true;
       await client.hostPower(host.node, action);
       if (!active.current) return;
       setExpanded(undefined);
-      setNotice(action === 'shutdown' ? '关机请求已提交' : '重启请求已提交');
+      setNotice(action);
     } catch (err) {
       if (!active.current) return;
       setPending(undefined);
-      if (err instanceof Expired) logout(err.message);
-      else setError(message(err) + (sent ? ' 请先核实节点状态，勿重复提交。' : ''));
+      if (err instanceof Expired) logout(err.problem);
+      else setError({ problem: problemOf(err), sent });
     } finally {
       locked.current = false;
       if (active.current) setBusy(false);
     }
-  }, [client, logout]);
+  }, [client, logout, t]);
 
   useFocusEffect(useCallback(() => {
     active.current = true;
@@ -82,19 +86,19 @@ export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logou
   return (
     <SafeAreaView style={s.fill}>
       <View style={[s.row, { paddingHorizontal: 6, minHeight: 56 }]}>
-        <IconButton name="back" label="返回列表" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-        <Text style={[s.name, { flex: 1 }]}>宿主机</Text>
+        <IconButton name="back" label={t('back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
+        <Text style={[s.name, { flex: 1 }]}>{t('hosts')}</Text>
         {busy ? <ActivityIndicator color={color.orange} style={{ width: 44 }} /> :
-          <IconButton name="refresh" label="刷新宿主机" onPress={() => refresh()} />}
+          <IconButton name="refresh" label={t('refreshHosts')} onPress={() => refresh()} />}
       </View>
       <ScrollView contentContainerStyle={h.content}>
         <Text style={s.hint}>{client.username}  ·  {client.origin.slice(8)}</Text>
-        {!!error && <Text accessibilityRole="alert" style={s.warning}>{error}</Text>}
+        {!!error && <Text accessibilityRole="alert" style={s.warning}>{message(t, error.problem)}{error.sent ? ' ' + t('checkNode') : ''}</Text>}
         {!!notice && <View style={{ gap: 5 }}>
-          <Text accessibilityRole="alert" style={[s.name, { color: color.green }]}>{notice}</Text>
-          <Text style={s.hint}>请稍后刷新核实结果。如果管理节点离线，当前连接将不可用。</Text>
+          <Text accessibilityRole="alert" style={[s.name, { color: color.green }]}>{t(notice === 'shutdown' ? 'shutdownSent' : 'rebootSent')}</Text>
+          <Text style={s.hint}>{t('checkResult')}</Text>
         </View>}
-        {!hosts.length && !busy && !error && <Text style={s.hint}>当前账号没有可见节点。</Text>}
+        {!hosts.length && !busy && !error && <Text style={s.hint}>{t('noHosts')}</Text>}
         {hosts.map(host => {
           const open = expanded === host.node;
           const online = host.status === 'online';
@@ -108,25 +112,25 @@ export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logou
                 <Icon name="server" size={25} tint={color.orange} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={s.name}>{host.node}</Text>
-                  <Text style={s.small}>{online ? '运行时间  ' + uptime(host.uptime) : '暂不可操作'}</Text>
+                  <Text style={s.small}>{online ? t('uptime') + '  ' + uptime(t, host.uptime) : t('unavailable')}</Text>
                 </View>
                 <Text style={[s.hint, online && { color: color.green }]}>
-                  {online ? '在线' : host.status === 'offline' ? '离线' : '状态未知'}
+                  {online ? t('online') : host.status === 'offline' ? t('offline') : t('unknownStatus')}
                 </Text>
                 <Icon name={open ? 'close' : 'forward'} size={16} />
               </Pressable>
               {open && online && <View style={{ gap: 14, paddingBottom: 16 }}>
                 <Resources vm={host} running />
-                <Text style={s.label}>运行中及其他未停止的实例</Text>
-                <Text style={s.hint}>{affected(host) || '当前账号未发现未停止的实例'}</Text>
-                <Text style={s.warning}>操作将影响整台宿主机，包括此账号不可见的实例。</Text>
+                <Text style={s.label}>{t('affected')}</Text>
+                <Text style={s.hint}>{affected(t, host) || t('noneAffected')}</Text>
+                <Text style={s.warning}>{t('allAffected')}</Text>
                 <View style={s.row}>
                   {(['reboot', 'shutdown'] as const).map(action => (
-                    <Pressable key={action} accessibilityRole="button" accessibilityLabel={labels[action]} disabled={busy}
+                    <Pressable key={action} accessibilityRole="button" accessibilityLabel={t(`hostActions.${action}`)} disabled={busy}
                       style={({ pressed }) => [h.button, (busy || pressed) && s.dim]}
                       onPress={() => refresh({ host, action })}>
                       <Icon name={action} tint={color.red} size={18} />
-                      <Text style={[s.label, { color: color.red }]}>{labels[action]}</Text>
+                      <Text style={[s.label, { color: color.red, flexShrink: 1, textAlign: 'center' }]}>{t(`hostActions.${action}`)}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -139,19 +143,19 @@ export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logou
         <KeyboardAvoidingView behavior="padding" style={h.overlay}>
           {pending && <ScrollView keyboardShouldPersistTaps="handled" style={h.dialog}
             contentContainerStyle={{ padding: 22, gap: 14 }}>
-            <Text style={s.name}>{labels[pending.action]} {pending.host.node}</Text>
-            <Text style={s.hint}>可见的未停止实例共 {pending.host.guests.length} 个。操作将交给 PVE 执行，管理连接可能中断。</Text>
-            {!!pending.host.guests.length && <Text style={s.warning}>{affected(pending.host)}</Text>}
-            <Field icon="server" label={'请输入节点名 ' + pending.host.node + ' 确认'} testID="host-confirm"
-              editable={!busy} value={name} onChangeText={setName} placeholder="节点名" autoComplete="off"
+            <Text style={s.name}>{t(`hostActions.${pending.action}`)} {pending.host.node}</Text>
+            <Text style={s.hint}>{t('impact', { n: pending.host.guests.length })}</Text>
+            {!!pending.host.guests.length && <Text style={s.warning}>{affected(t, pending.host)}</Text>}
+            <Field icon="server" label={t('enterNode', { name: pending.host.node })} testID="host-confirm"
+              editable={!busy} value={name} onChangeText={setName} placeholder={t('nodeName')} autoComplete="off"
               keyboardType={process.env.EXPO_OS === 'ios' ? 'ascii-capable' : 'default'} />
             <View style={s.row}>
-              <Pressable accessibilityRole="button" accessibilityLabel="取消" style={h.button}
-                disabled={busy} onPress={() => setPending(undefined)}><Text style={s.label}>取消</Text></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="继续" disabled={!allowed}
+              <Pressable accessibilityRole="button" accessibilityLabel={t('cancel')} style={h.button}
+                disabled={busy} onPress={() => setPending(undefined)}><Text style={s.label}>{t('cancel')}</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('continue')} disabled={!allowed}
                 onPress={() => { Keyboard.dismiss(); if (allowed) void refresh(pending, true); }}
                 style={[h.button, { backgroundColor: color.red }, !allowed && s.dim]}>
-                <Text style={[s.name, { color: color.bg }]}>继续</Text>
+                <Text style={[s.name, { color: color.bg }]}>{t('continue')}</Text>
               </Pressable>
             </View>
           </ScrollView>}

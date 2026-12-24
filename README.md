@@ -4,7 +4,7 @@
 
 Manage Proxmox VE from an Android phone or tablet, iPhone, or iPad. Check virtual machines and containers, open a console, or connect to Linux over SSH. Your device connects directly to your servers.
 
-The app interface is in Simplified Chinese. This guide includes the labels you’ll see on screen.
+The app follows your system language by default. It uses Simplified Chinese for Chinese locales and English for all others. Tap the globe on the sign-in screen or above the instance list to choose **English**, **简体中文**, or **System default**. The app remembers your choice.
 
 ## Download and install
 
@@ -18,7 +18,7 @@ The app interface is in Simplified Chinese. This guide includes the labels you�
 ## Sign in for the first time
 
 1. Connect to your PVE network over Wi-Fi or a VPN. Enter a hostname or IP address, such as `pve.example.com:8006`. The app uses HTTPS and defaults to port `8006`.
-2. Enter your username with its authentication realm, such as `user@pam` or `user@pve`, and your password. Tap **登录** (Sign in). Two-factor authentication and single sign-on are currently unsupported.
+2. Enter your username with its authentication realm, such as `user@pam` or `user@pve`, and your password. Tap **Sign in**. Two-factor authentication and single sign-on are currently unsupported.
 3. Compare the SHA-256 certificate fingerprint with the one shown on the server or provided by a trusted administrator. **Trust the certificate only if the fingerprints match.** You can use a self-signed certificate without installing a CA on your device. Verify the fingerprint again if it changes.
 
 The app remembers server addresses, usernames, and trusted fingerprints. It does not save passwords.
@@ -27,9 +27,9 @@ The app remembers server addresses, usernames, and trusted fingerprints. It does
 
 Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row to see the instance’s status, node, CPU and memory usage, uptime, and IP addresses.
 
-- **连接控制台** (Console) opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
+- **Open console** opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
 - **SSH** opens a Linux terminal. Check the detected IP address or enter a different address and port. Use the Linux account’s credentials and verify the SSH host fingerprint on first connection. The keyboard includes Esc, Tab, arrows, Ctrl, Alt, and shortcuts such as Ctrl+C.
-- **电源管理** (Power) lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
+- **Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
 | Instance details | SSH terminal | Host node |
 | :---: | :---: | :---: |
@@ -41,7 +41,7 @@ On phones, sessions open full screen. On wide tablets, you can keep the instance
 
 ## Manage host nodes
 
-Tap **宿主机** (Hosts) above the instance list. Expand a node to see its status, resource usage, and active instances visible to your account. Choose **关闭宿主机** (Shut down host) or **重启宿主机** (Reboot host), review the impact, type the node name, and confirm.
+Tap **Hosts** above the instance list. Expand a node to see its status, resource usage, and active instances visible to your account. Choose **Shut down host** or **Restart host**, review the impact, type the node name, and confirm.
 
 **This affects the entire server**, including instances hidden from your account. PVE handles running instances. If the management node goes offline, the app may lose contact before it can confirm the result. On a single-node system, you’ll need another way to power the server back on.
 

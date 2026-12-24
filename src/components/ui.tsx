@@ -1,5 +1,6 @@
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { useRef, useState, type Ref, type ComponentRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator, Pressable, type ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps,
 } from 'react-native';
@@ -11,6 +12,7 @@ export const color = {
 };
 
 const symbols = {
+  language: ['globe', 'language'], check: ['checkmark', 'check'],
   server: ['server.rack', 'dns'], user: ['person', 'person'], lock: ['lock', 'lock'],
   show: ['eye', 'visibility'], hide: ['eye.slash', 'visibility_off'],
   secure: ['checkmark.shield', 'shield'], next: ['arrow.right', 'arrow_forward'],
@@ -66,6 +68,7 @@ export function useFormScroll() {
 export function Field({ label, icon, secureTextEntry, onFocus, onBlur, ...props }: TextInputProps & {
   label: string; icon: IconName; ref?: Ref<ComponentRef<typeof TextInput>>;
 }) {
+  const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
   const [reveal, setReveal] = useState(false);
   return (
@@ -77,7 +80,7 @@ export function Field({ label, icon, secureTextEntry, onFocus, onBlur, ...props 
           placeholderTextColor={color.muted} selectionColor={color.orange} style={styles.textInput}
           secureTextEntry={secureTextEntry && !reveal} onFocus={e => { setFocused(true); onFocus?.(e); }}
           onBlur={e => { setFocused(false); onBlur?.(e); }} />
-        {secureTextEntry && <IconButton name={reveal ? 'hide' : 'show'} label={reveal ? '隐藏密码' : '显示密码'}
+        {secureTextEntry && <IconButton name={reveal ? 'hide' : 'show'} label={reveal ? t('hidePassword') : t('showPassword')}
           onPress={() => setReveal(!reveal)} />}
       </View>
     </View>
@@ -97,10 +100,12 @@ export function Primary({ label, busy, onPress }: { label: string; busy?: boolea
 }
 
 export function KeyBar({ keys, onKey }: { keys: string[]; onKey: (key: string) => void }) {
+  const { t } = useTranslation();
+  const labels: Record<string, string> = t('keys', { returnObjects: true });
   return (
     <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 5 }}>
       {keys.map(key => (
-        <Pressable key={key} accessibilityRole="button" accessibilityLabel={key} onPress={() => onKey(key)}
+        <Pressable key={key} accessibilityRole="button" accessibilityLabel={labels[key] ?? key} onPress={() => onKey(key)}
           style={({ pressed }) => [styles.key, pressed && { backgroundColor: color.orange }]}>
           <Text style={{ color: color.text, fontWeight: '600' }}>{key}</Text>
         </Pressable>

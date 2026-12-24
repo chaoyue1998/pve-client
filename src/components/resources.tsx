@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import type { Guest } from '@/lib/pve';
@@ -9,14 +11,14 @@ function memory(bytes?: number) {
   return gib >= 1 ? Number(gib.toFixed(1)) + ' GiB' : Math.round(gib * 1024) + ' MiB';
 }
 
-export function uptime(seconds?: number) {
+export function uptime(t: TFunction, seconds?: number) {
   if (seconds == null || seconds <= 0) return '—';
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor(seconds / 3600) % 24;
   const minutes = Math.floor(seconds / 60) % 60;
-  if (days) return days + ' 天 ' + hours + ' 小时';
-  if (hours) return hours + ' 小时 ' + minutes + ' 分钟';
-  return minutes ? minutes + ' 分钟' : '不足 1 分钟';
+  if (days) return t('daysHours', { d: days, h: hours });
+  if (hours) return t('hoursMinutes', { h: hours, m: minutes });
+  return minutes ? t('minutes', { m: minutes }) : t('underMinute');
 }
 
 function Meter({ label, value, note, tint }: { label: string; value?: number; note: string; tint: string }) {
@@ -36,11 +38,12 @@ function Meter({ label, value, note, tint }: { label: string; value?: number; no
 export function Resources({ vm, running }: {
   vm: Pick<Guest, 'cpu' | 'maxcpu' | 'mem' | 'maxmem'>; running: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={[s.row, { alignItems: 'stretch' }]}>
       <Meter label="CPU" value={running ? vm.cpu : undefined} tint={color.orange}
-        note={vm.maxcpu ? vm.maxcpu + ' 核' : '—'} />
-      <Meter label="内存" value={running && vm.maxmem && vm.mem != null ? vm.mem / vm.maxmem : undefined}
+        note={vm.maxcpu ? t('cores', { count: vm.maxcpu }) : '—'} />
+      <Meter label={t('memory')} value={running && vm.maxmem && vm.mem != null ? vm.mem / vm.maxmem : undefined}
         note={running ? memory(vm.mem) + ' / ' + memory(vm.maxmem) : memory(vm.maxmem)} tint={color.blue} />
     </View>
   );

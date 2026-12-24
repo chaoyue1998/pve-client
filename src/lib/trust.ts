@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { t } from 'i18next';
 import { Alert } from 'react-native';
 
 function key(scope: string, address: string) {
@@ -20,7 +21,7 @@ export async function save(scope: string, address: string, value: string) {
 export function confirmAction(title: string, details: string, action: string, danger = false) {
   return new Promise<boolean>(resolve => {
     Alert.alert(title, details, [
-      { text: '取消', style: 'cancel', onPress: () => resolve(false) },
+      { text: t('cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: action, style: danger ? 'destructive' : 'default', onPress: () => resolve(true) },
     ], { cancelable: true, onDismiss: () => resolve(false) });
   });
@@ -31,13 +32,13 @@ export async function verify(kind: 'PVE' | 'SSH', address: string, fingerprint: 
   if (saved === fingerprint) return true;
   const display = kind === 'PVE' ? fingerprint.match(/../g)?.join(':') : fingerprint;
   const changed = Boolean(saved);
-  const label = kind === 'PVE' ? '服务器证书' : '主机密钥';
-  const ok = await confirmAction(
-    changed ? label + '已更改' : '核对' + label,
-    address + '\n\nSHA-256 指纹\n' + display + '\n\n' +
-      (changed ? '原有指纹不匹配，可能存在冒充风险。' : '') +
-      '请通过可信渠道核对指纹，确认一致后再继续。',
-    kind === 'PVE' ? '信任并登录' : '信任并连接', changed);
+  const title = kind === 'PVE'
+    ? changed ? t('certChanged') : t('verifyCert')
+    : changed ? t('keyChanged') : t('verifyKey');
+  const ok = await confirmAction(title,
+    address + '\n\n' + t('fingerprint') + '\n' + display + '\n\n' +
+      (changed ? t('mismatch') + '\n' : '') + t('verifyHint'),
+    kind === 'PVE' ? t('trustLogin') : t('trustConnect'), changed);
   if (ok) await save(kind, address, fingerprint);
   return ok;
 }
