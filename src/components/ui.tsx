@@ -22,6 +22,7 @@ const symbols = {
   terminal: ['terminal', 'terminal'], expand: ['arrow.up.left.and.arrow.down.right', 'fullscreen'],
   collapse: ['arrow.down.right.and.arrow.up.left', 'fullscreen_exit'], close: ['xmark', 'close'],
   keyboard: ['keyboard', 'keyboard'], back: ['chevron.left', 'arrow_back'],
+  mouse: ['computermouse', 'mouse'],
   forward: ['chevron.right', 'chevron_right'],
   start: ['play.fill', 'play_arrow'], stop: ['stop.fill', 'stop'], shutdown: ['power', 'power_settings_new'],
   reboot: ['arrow.triangle.2.circlepath', 'autorenew'], zoom: ['plus.magnifyingglass', 'zoom_in'],

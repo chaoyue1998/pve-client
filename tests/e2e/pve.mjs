@@ -8,6 +8,10 @@ import { join } from 'node:path';
 import ssh2 from 'ssh2';
 import { WebSocketServer } from 'ws';
 import { display } from './rfb.mjs';
+import { nodeTerminal, startJumpHost } from './connections.mjs';
+
+const connections = process.argv[2] === 'connections';
+const shellTicket = 'PVEVNC:lab:ab::cd+/=';
 
 const dir = mkdtempSync(join(tmpdir(), 'pve-test-'));
 let tls;
@@ -74,6 +78,9 @@ const api = createServer(tls, async (req, res) => {
   if (!auth(req)) return reply(null, 401);
   if (req.method === 'POST' && req.headers.csrfpreventiontoken !== csrf) return reply(null, 403);
   if (path === '/api2/json/nodes' && req.method === 'GET') return reply([lab, spare]);
+  if (connections && path === '/api2/json/nodes/lab/termproxy' && req.method === 'POST') {
+    return reply({ user: 'demo@pve', port: 5902, ticket: shellTicket });
+  }
   if (hostAction) {
     if (path !== '/api2/json/nodes/lab/status' || lab.status !== 'online') return reply(null, 409);
     const command = form.get('command');
@@ -128,10 +135,15 @@ const api = createServer(tls, async (req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 api.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'https://localhost');
+  if (connections && url.pathname === '/api2/json/nodes/lab/vncwebsocket' && auth(req)
+      && url.searchParams.get('port') === '5902' && url.searchParams.get('vncticket') === shellTicket
+      && req.headers['sec-websocket-protocol'] === 'binary') {
+    return wss.handleUpgrade(req, socket, head, ws => nodeTerminal(ws, shellTicket, record));
+  }
   const vm = machines.find(vm => url.pathname === '/api2/json/nodes/lab/' + vm.id + '/vncwebsocket');
   if (vm?.status !== 'running' || !auth(req) || url.searchParams.get('port') !== '5901'
       || url.searchParams.get('vncticket') !== vnc || req.headers['sec-websocket-protocol'] !== 'binary') return socket.destroy();
-  wss.handleUpgrade(req, socket, head, ws => display(ws, vm.name, record));
+  wss.handleUpgrade(req, socket, head, ws => display(ws, vm.name, record, connections));
 });
 api.listen(18443, '127.0.0.1', () => console.log('PVE 127.0.0.1:18443', new X509Certificate(tls.cert).fingerprint256));
 
@@ -165,3 +177,4 @@ const ssh = new ssh2.Server({ hostKeys: [hostKey] }, client => {
   });
 });
 ssh.listen(12222, '127.0.0.1', () => console.log('SSH 127.0.0.1:12222 SHA256:' + fingerprint));
+if (connections) startJumpHost(record);

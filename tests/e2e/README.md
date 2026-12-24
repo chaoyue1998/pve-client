@@ -44,6 +44,27 @@ maestro --device "$DEVICE" test tests/e2e/keyboard.yaml
 node tests/e2e/check.mjs keyboard
 ```
 
+## 触控板、SSH 跳板和节点 Shell
+
+使用中文系统的干净手机。停止原替身服务，改用以下命令。Android 除上述两个端口外，还需转发跳板机端口。
+
+```sh
+node tests/e2e/pve.mjs connections
+```
+
+在另一终端运行，iOS 模拟器跳过两条 adb 命令。
+
+```sh
+adb -s "$DEVICE" reverse tcp:12223 tcp:12223
+maestro --device "$DEVICE" test tests/e2e/connections.yaml
+node tests/e2e/check-connections.mjs
+adb -s "$DEVICE" reverse --remove tcp:12223
+```
+
+核对 trackpad 截图的光标位于右半屏，左侧色带已变白。切回直接触摸后第一次点击必须落在左半屏。另起一次独立会话，检查双击产生两次按下和释放、双指轻点触发右键、双指上下滑动触发滚轮、长按拖拽后在新位置释放。观察服务端输出的按钮值，左键为 1，右键为 4，滚轮为 8 或 16，释放为 0。
+
+跳板替身仅将测试地址 192.0.2.101:22 转到本机 SSH 替身。核对 jump-terminal 与 node-shell 截图分别显示 Ghostty SSH ready 和 Node shell ready，且都有 Ctrl+C OK。离线节点不显示 Shell 入口。检查脚本还会验证跳板和节点终端已断开。
+
 ## 物理宿主机
 
 仅在独立模拟器上配合本目录的全新替身服务运行 hosts.yaml。请勿将测试地址、端口转发或账号替换为真实 PVE。流程在进入宿主机页面前核对界面中的 127.0.0.1:18443，再检查 lab 和 spare 两个节点。

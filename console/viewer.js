@@ -1,4 +1,5 @@
 import RFB from '@novnc/novnc';
+import { trackpad } from './trackpad';
 
 const send = (type, data) => window.ReactNativeWebView.postMessage(JSON.stringify({ type, data }));
 
@@ -23,10 +24,11 @@ const symbols = {
   Tab: 0xff09, Esc: 0xff1b, Enter: 0xff0d, Backspace: 0xff08, Del: 0xffff,
   '←': 0xff51, '↑': 0xff52, '→': 0xff53, '↓': 0xff54,
 };
-let rfb;
+const screen = document.getElementById('screen');
+let rfb, pad;
 window.receive = (type, value) => {
   if (type === 'init') {
-    rfb = new RFB(document.getElementById('screen'), channel, { credentials: { password: value } });
+    rfb = new RFB(screen, channel, { credentials: { password: value } });
     rfb.scaleViewport = true;
     rfb.showDotCursor = true;
     rfb.addEventListener('connect', () => send('connected'));
@@ -43,7 +45,13 @@ window.receive = (type, value) => {
   } else if (type === 'zoom') {
     rfb.scaleViewport = !value;
     rfb.clipViewport = value;
-    rfb.dragViewport = value;
+    rfb.dragViewport = !!value && !pad;
+  } else if (type === 'trackpad') {
+    pad?.close();
+    pad = value ? trackpad(screen.querySelector('canvas')) : undefined;
+    rfb.dragViewport = rfb.clipViewport && !pad;
+  } else if (type === 'rightClick') {
+    pad?.rightClick();
   } else if (type === 'key') {
     if (value === 'Ctrl+Alt+Del') rfb.sendCtrlAltDel();
     else if (symbols[value]) rfb.sendKey(symbols[value]);

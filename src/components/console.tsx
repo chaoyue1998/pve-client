@@ -1,6 +1,6 @@
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 import { Expired, message, type Problem, problemOf } from '@/lib/pve';
@@ -30,6 +30,7 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
   const web = useRef<WebView<object>>(null);
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
   const [zoom, setZoom] = useState(false);
+  const [trackpad, setTrackpad] = useState(false);
   const [online, setOnline] = useState(false);
   const [error, setError] = useState<Problem>();
   const active = useRef(true);
@@ -115,6 +116,13 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
           <ActivityIndicator color={color.orange} /><Text style={s.hint}>{t('actions.console')}…</Text>
         </View>}
       </View>
+      {online && trackpad && <View style={[s.row, { paddingHorizontal: 12 }]}>
+        <Text style={[s.small, { flex: 1 }]}>{t('trackpadHint')}</Text>
+        <Pressable accessibilityRole="button" onPress={() => inject('rightClick')}
+          style={[s.key, { marginVertical: 4 }]}>
+          <Text style={s.label}>{t('rightClick')}</Text>
+        </Pressable>
+      </View>}
       {online && <View style={[s.row, { paddingLeft: 6, gap: 0 }]}>
         <TextInput ref={keyboard} style={{ width: 1, height: 1, position: 'absolute', opacity: 0 }}
           accessibilityLabel={t('consoleKeyboard')} autoCorrect={false} autoCapitalize="none" autoComplete="off"
@@ -125,6 +133,9 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
           onPress={() => keyboard.current?.isFocused() ? keyboard.current.blur() : keyboard.current?.focus()} />
         <IconButton label={zoom ? t('fit') : t('actualSize')} name={zoom ? 'fit' : 'zoom'}
           onPress={() => { setZoom(!zoom); inject('zoom', zoom ? '' : '1'); }} />
+        <IconButton label={trackpad ? t('directTouch') : t('trackpad')} name="mouse"
+          tint={trackpad ? color.orange : color.dim}
+          onPress={() => { inject('trackpad', trackpad ? '' : '1'); setTrackpad(!trackpad); }} />
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}>
           <KeyBar keys={['Esc', 'Tab', 'Enter', '←', '↑', '↓', '→', 'Del', 'Ctrl+Alt+Del']}
             onKey={key => inject('key', key)} />

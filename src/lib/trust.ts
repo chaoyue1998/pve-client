@@ -27,8 +27,8 @@ export function confirmAction(title: string, details: string, action: string, da
   });
 }
 
-export async function verify(kind: 'PVE' | 'SSH', address: string, fingerprint: string) {
-  const saved = await read(kind, address);
+export async function verify(kind: 'PVE' | 'SSH', address: string, fingerprint: string, identity = address) {
+  const saved = await read(kind, identity);
   if (saved === fingerprint) return true;
   const display = kind === 'PVE' ? fingerprint.match(/../g)?.join(':') : fingerprint;
   const changed = Boolean(saved);
@@ -39,6 +39,6 @@ export async function verify(kind: 'PVE' | 'SSH', address: string, fingerprint: 
     address + '\n\n' + t('fingerprint') + '\n' + display + '\n\n' +
       (changed ? t('mismatch') + '\n' : '') + t('verifyHint'),
     kind === 'PVE' ? t('trustLogin') : t('trustConnect'), changed);
-  if (ok) await save(kind, address, fingerprint);
+  if (ok) await save(kind, identity, fingerprint);
   return ok;
 }

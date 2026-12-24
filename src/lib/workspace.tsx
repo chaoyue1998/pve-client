@@ -17,7 +17,7 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
   const [operation, setOperation] = useState<{ name: string; task: Task | 'starting' }>();
   const busy = !operation ? '' : operation.task === 'starting' ? t('starting', { name: operation.name })
     : operation.name + ' · ' + t(`actions.${operation.task}`);
-  const [target, setTarget] = useState<Target>();
+  const [target, setTarget] = useState<Target | { mode: 'shell'; node: string }>();
   const [selectedId, select] = useState<number>();
   const selected = guests.find(vm => vm.vmid === selectedId);
   const pending = useRef<AbortController | null>(null);
@@ -125,7 +125,11 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
     }
   }
 
-  return { client, logout, guests, refreshing, refresh, busy, error, run, target, selected, select, inspect };
+  function openShell(node: string) {
+    setTarget({ mode: 'shell', node });
+  }
+
+  return { client, logout, guests, refreshing, refresh, busy, error, run, target, openShell, selected, select, inspect };
 }
 
 const Auth = createContext<{

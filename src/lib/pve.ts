@@ -190,13 +190,24 @@ export class Pve {
     throw new AppError('timeout');
   }
 
-  async console(vm: Guest) {
-    const proxy = await this.request<{port: number; ticket: string; password?: string}>(
-      path(vm) + '/vncproxy', 'websocket=1');
-    if (!proxy.ticket || !proxy.port) throw new AppError('consoleTicket');
-    const url = this.origin.replace(/^https:/, 'wss:') + '/api2/json' + path(vm)
+  private async proxy(base: string, kind: 'vncproxy' | 'termproxy') {
+    const proxy = await this.request<{port: number; ticket: string; password?: string; user?: string}>(
+      base + '/' + kind, kind === 'vncproxy' ? 'websocket=1' : '');
+    if (!proxy.ticket || !proxy.port) throw new AppError(kind === 'vncproxy' ? 'consoleTicket' : 'shellOpen');
+    const url = this.origin.replace(/^https:/, 'wss:') + '/api2/json' + base
       + '/vncwebsocket?port=' + enc(proxy.port) + '&vncticket=' + enc(proxy.ticket);
-    return { url, cookie: this.cookie, password: proxy.password || proxy.ticket };
+    return { ...proxy, url, cookie: this.cookie };
+  }
+
+  async console(vm: Guest) {
+    const proxy = await this.proxy(path(vm), 'vncproxy');
+    return { ...proxy, password: proxy.password || proxy.ticket };
+  }
+
+  async nodeShell(node: string) {
+    const proxy = await this.proxy('/nodes/' + enc(node), 'termproxy');
+    if (!proxy.user) throw new AppError('shellOpen');
+    return { url: proxy.url, cookie: proxy.cookie, login: proxy.user + ':' + proxy.ticket + '\n' };
   }
 
   async addresses(vm: Guest) {

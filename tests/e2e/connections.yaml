@@ -1,0 +1,71 @@
+appId: com.pveclient.mobile
+---
+# Clean Chinese phone with the loopback fixture in "connections" mode.
+- runFlow: flows/login.yaml
+- runFlow: flows/alpha.yaml
+- tapOn: "连接控制台"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- tapOn: "触控板模式"
+- assertVisible: "直接触摸模式"
+- waitForAnimationToEnd
+- swipe:
+    start: "45%,50%"
+    end: "65%,50%"
+    duration: 450
+- tapOn:
+    point: "25%,50%"
+- tapOn: "右键"
+- takeScreenshot: trackpad
+- tapOn: "直接触摸模式"
+- assertVisible: "触控板模式"
+- waitForAnimationToEnd
+- tapOn:
+    point: "25%,50%"
+- tapOn: "断开连接"
+- tapOn: "SSH"
+- tapOn: "经 PVE 跳转"
+- assertVisible: "127.0.0.1"
+- tapOn:
+    id: "jump-port"
+- eraseText
+- inputText: "12223"
+- tapOn:
+    id: "jump-username"
+- eraseText
+- inputText: "jump"
+- tapOn:
+    id: "jump-password"
+- inputText: "bridge"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "ssh-username"
+- tapOn:
+    id: "ssh-username"
+- inputText: "demo"
+- pressKey: enter
+- inputText: "demo"
+- pressKey: enter
+- assertVisible: '.*127\.0\.0\.1:12223.*'
+- tapOn: "信任并连接"
+- assertVisible: '.*192\.0\.2\.101:22.*'
+- tapOn: "信任并连接"
+- assertVisible: "已连接"
+- tapOn: 'Ctrl\+C'
+- takeScreenshot: jump-terminal
+- tapOn: "断开连接"
+- tapOn: "返回列表"
+- tapOn: "宿主机"
+- tapOn: "spare"
+- assertNotVisible: "节点 Shell"
+- tapOn: "lab"
+- tapOn: "节点 Shell"
+- assertVisible: "已连接"
+- assertNotVisible: "SSH 登录"
+- tapOn: 'Ctrl\+C'
+- takeScreenshot: node-shell
+- tapOn: "断开连接"
+- assertVisible: "宿主机"
+- assertVisible: "节点 Shell"

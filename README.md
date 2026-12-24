@@ -28,7 +28,8 @@ The app remembers server addresses, usernames, and trusted fingerprints. It does
 Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row to see the instance’s status, node, CPU and memory usage, uptime, and IP addresses.
 
 - **Open console** opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
-- **SSH** opens a Linux terminal. Check the detected IP address or enter a different address and port. Use the Linux account’s credentials and verify the SSH host fingerprint on first connection. The keyboard includes Esc, Tab, arrows, Ctrl, Alt, and shortcuts such as Ctrl+C.
+- **Trackpad mode** is available from the mouse icon in the console. Slide to move the pointer, tap or double-tap to click, and hold then slide to drag. Tap with two fingers or use **Right click** to open a context menu. Slide two fingers vertically to scroll. Tap the mouse icon again to return to direct touch.
+- **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE host’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that host. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
 - **Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
 | Instance details | SSH terminal | Host node |
@@ -41,12 +42,16 @@ On phones, sessions open full screen. On wide tablets, you can keep the instance
 
 ## Manage host nodes
 
-Tap **Hosts** above the instance list. Expand a node to see its status, resource usage, and active instances visible to your account. Choose **Shut down host** or **Restart host**, review the impact, type the node name, and confirm.
+Tap **Hosts** above the instance list. Expand a node to see its status, resource usage, and active instances visible to your account.
+
+On an online node, tap **Node shell** to open a terminal using your current PVE session. Your account needs the `Sys.Console` permission on that node. If the terminal displays a login prompt, enter your system credentials.
+
+To power down or restart a node, choose **Shut down host** or **Restart host**, review the impact, type the node name, and confirm.
 
 **This affects the entire server**, including instances hidden from your account. PVE handles running instances. If the management node goes offline, the app may lose contact before it can confirm the result. On a single-node system, you’ll need another way to power the server back on.
 
 ## Troubleshooting
 
 - **No IP address detected** — Enter the address manually in SSH. For QEMU VMs, make sure the Guest Agent is enabled and running and your account can query it.
-- **The console works but SSH fails** — Check that your device can reach the Linux host on its SSH port and that the host allows password authentication.
+- **SSH fails** — Check that the machines allow password authentication. Direct connections require access to the instance’s SSH port. Via PVE requires access to the PVE host’s SSH port. The host must allow SSH forwarding and be able to reach the instance. If only the PVE web interface is reachable, try **Node shell**.
 - **You can sign in but the console won’t open** — Check your console permissions. If you use a reverse proxy, make sure it supports WebSocket connections.

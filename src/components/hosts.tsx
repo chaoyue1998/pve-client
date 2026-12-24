@@ -17,7 +17,7 @@ function affected(t: TFunction, host: Host) {
   return host.guests.map(vm => titleOf(vm) + ' (' + vm.vmid + ' · ' + statusLabel(t, vm) + ')').join(t('separator'));
 }
 
-export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logout'>) {
+export function Hosts({ client, logout, openShell }: Pick<WorkspaceState, 'client' | 'logout' | 'openShell'>) {
   const { t } = useTranslation();
   const [hosts, setHosts] = useState<Host[]>([]);
   const [expanded, setExpanded] = useState<string>();
@@ -121,6 +121,12 @@ export function Hosts({ client, logout }: Pick<WorkspaceState, 'client' | 'logou
               </Pressable>
               {open && online && <View style={{ gap: 14, paddingBottom: 16 }}>
                 <Resources vm={host} running />
+                <Pressable accessibilityRole="button" accessibilityLabel={t('nodeShell')} disabled={busy}
+                  onPress={() => { openShell(host.node); router.push('/session'); }}
+                  style={({ pressed }) => [h.button, { flex: 0 }, (pressed || busy) && s.dim]}>
+                  <Icon name="terminal" tint={color.orange} />
+                  <Text style={[s.label, { color: color.orange }]}>{t('nodeShell')}</Text>
+                </Pressable>
                 <Text style={s.label}>{t('affected')}</Text>
                 <Text style={s.hint}>{affected(t, host) || t('noneAffected')}</Text>
                 <Text style={s.warning}>{t('allAffected')}</Text>
