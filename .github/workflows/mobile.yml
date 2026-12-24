@@ -99,11 +99,7 @@ jobs:
     env:
       EXPO_PRECOMPILED_FLAVOR: release
       COCOAPODS_DISABLE_STATS: '1'
-    strategy:
-      fail-fast: false
-      matrix:
-        sdk: [iphoneos, iphonesimulator]
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,40 +113,24 @@ jobs:
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
         working-directory: ios
-      - name: Build and package iOS
-        env:
-          SDK: ${{ matrix.sdk }}
+      - name: Build unsigned IPA
         run: |
           set -euo pipefail
-          if [[ "$SDK" == iphoneos ]]; then
-            destination="generic/platform=iOS"
-            signing=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
-          else
-            destination="generic/platform=iOS Simulator"
-            signing=(CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ARCHS=arm64)
-          fi
           xcodebuild -workspace ios/PVEClient.xcworkspace -scheme PVEClient -configuration Release \
-            -sdk "$SDK" -destination "$destination" -derivedDataPath "$RUNNER_TEMP/build" \
-            "${signing[@]}" build
-          app="$RUNNER_TEMP/build/Build/Products/Release-$SDK/PVEClient.app"
+            -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/PVEClient.app"
           test -s "$app/PVEClient"
           test -s "$app/main.jsbundle"
           test -d "$app/GhosttyTerminal.bundle"
-          mkdir out
-          if [[ "$SDK" == iphoneos ]]; then
-            mkdir Payload
-            mv "$app" Payload/
-            ditto -c -k --norsrc --keepParent Payload out/PVEClient-unsigned.ipa
-            unzip -Z1 out/PVEClient-unsigned.ipa | grep -Fx 'Payload/PVEClient.app/main.jsbundle'
-          else
-            codesign --verify "$app"
-            ditto -c -k --norsrc --keepParent "$app" out/PVEClient-simulator.zip
-            unzip -Z1 out/PVEClient-simulator.zip | grep -Fx 'PVEClient.app/main.jsbundle'
-          fi
+          mkdir Payload
+          mv "$app" Payload/
+          ditto -c -k --norsrc --keepParent Payload PVEClient-unsigned.ipa
+          unzip -Z1 PVEClient-unsigned.ipa | grep -Fx 'Payload/PVEClient.app/main.jsbundle'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: PVEClient-${{ matrix.sdk }}
-          path: out/
+          name: PVEClient-iphoneos
+          path: PVEClient-unsigned.ipa
           if-no-files-found: error
           compression-level: 0
 
@@ -169,26 +149,23 @@ jobs:
       - name: Download and verify packages
         run: |
           set -euo pipefail
-          for artifact in PVEClient-Android PVEClient-iphoneos PVEClient-iphonesimulator; do
-            gh run download "$GITHUB_RUN_ID" --name "$artifact" --dir packages
-          done
-          cd packages
-          for file in PVEClient.apk PVEClient-unsigned.ipa PVEClient-simulator.zip; do
-            unzip -tq "$file"
-          done
-          sha256sum PVEClient.apk PVEClient-unsigned.ipa PVEClient-simulator.zip > SHA256SUMS
+          gh run download "$GITHUB_RUN_ID" --name PVEClient-Android
+          gh run download "$GITHUB_RUN_ID" --name PVEClient-iphoneos
+          unzip -tq PVEClient.apk
+          unzip -tq PVEClient-unsigned.ipa
       - name: Publish GitHub Release
-        working-directory: packages
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
-            --title "PVE Client $GITHUB_REF_NAME" --notes-file - \
-            PVEClient.apk PVEClient-unsigned.ipa PVEClient-simulator.zip SHA256SUMS <<'NOTES'
+          cat > notes.md <<'NOTES'
           在手机和平板上管理 Proxmox VE 虚拟机、容器和宿主机，使用内置 noVNC 控制台和 SSH 终端。
 
           - **Android** 下载 `PVEClient.apk` 安装。如遇签名冲突，需先卸载旧版，卸载会清除本地设置。
           - **iPhone 和 iPad** 下载 `PVEClient-unsigned.ipa`。这是未签名的真机包，安装前需自行签名。
-          - **Apple 芯片 Mac 上的 iOS 模拟器** 解压 `PVEClient-simulator.zip`，将应用拖入已启动的模拟器。
 
-          可使用 `SHA256SUMS` 核对下载文件的完整性。
+          ### SHA-256
+
           NOTES
+          sha256sum PVEClient.apk PVEClient-unsigned.ipa | sed 's/^/    /' >> notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "PVE Client $GITHUB_REF_NAME" --notes-file notes.md \
+            PVEClient.apk PVEClient-unsigned.ipa
