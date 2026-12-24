@@ -1,0 +1,84 @@
+# 双端黑盒验收
+
+请在空白专用模拟器上安装应用。开发构建应先连接 Metro，并关闭开发菜单和引导浮层。测试只操作应用界面及本地替身服务。每次运行前使用没有旧证书或登录信息的模拟器，流程不会清空系统钥匙串。
+
+建议使用 Release 包，先确认登录页的服务器和用户名为空。Android 首次打开系统键盘时可能询问通讯录权限，测试无需读取联系人，请拒绝后再开始。Android 15 及以上请用全屏手势或三键导航分别检查软键盘打开时仍可滚动到密码框和登录按钮。
+
+需要 Node.js、OpenSSL、Maestro 和项目开发依赖。用以下命令启动替身服务，保持终端打开。
+
+```sh
+node tests/e2e/pve.mjs
+```
+
+服务只监听电脑的 127.0.0.1，每次重启生成新的 HTTPS 证书与 SSH 主机密钥。SSH 接受测试账号，回显约定的控制键，绝不执行命令。iOS 模拟器可直连。Android 模拟器需通过 adb 将两个测试端口转发至宿主机。
+
+```sh
+adb -s "$DEVICE" reverse tcp:18443 tcp:18443
+adb -s "$DEVICE" reverse tcp:12222 tcp:12222
+```
+
+将 DEVICE 设置为专用模拟器的标识。每组都在新的服务和干净模拟器上运行。每次重启替身服务时，核对应用中的 HTTPS 证书和 SSH 主机指纹与终端显示的 SHA-256 一致。
+
+## 手机
+
+点击实例行只进入详情，应能看到实例状态、CPU、内存、运行时间和 IP 地址。检查 alpha-details 截图，Alpha 的 CPU 使用率应为 25%，已用内存为 1 GiB，总内存为 2 GiB，运行时间约为 1 天 2 小时，地址为 192.0.2.101。检查 bravo-details 截图，已停止的 Bravo 在点“连接控制台”之前不应弹出启动确认。
+
+第一组验证取消信任不会发出登录请求、从详情打开虚拟机控制台、容器启动后接入、断开回到对应详情、正常关机、获取虚拟机 IP 与 SSH 登录。
+
+```sh
+maestro --device "$DEVICE" test tests/e2e/mobile.yaml
+node tests/e2e/check.mjs
+```
+
+第二组从详情验证强制停止、启动、重启及各自的取消路径。整个过程应无控制台帧或 SSH 会话。
+
+```sh
+maestro --device "$DEVICE" test tests/e2e/power.yaml
+node tests/e2e/check.mjs power
+```
+
+第三组使用 iPhone 的系统软键盘，打开密码建议栏，关闭模拟器的硬件键盘连接。输入用户名后按 Return 应聚焦密码框，直接输入密码后能点击登录。整个流程不滚动、不手动聚焦密码框、不预先收起键盘。核对 keyboard-username 与 keyboard-password 截图中正在输入的内容和焦点边框完整可见，密码截图中的登录按钮也要位于键盘上方。
+
+```sh
+maestro --device "$DEVICE" test tests/e2e/keyboard.yaml
+node tests/e2e/check.mjs keyboard
+```
+
+## 物理宿主机
+
+仅在独立模拟器上配合本目录的全新替身服务运行 hosts.yaml。请勿将测试地址、端口转发或账号替换为真实 PVE。流程在进入宿主机页面前核对界面中的 127.0.0.1:18443，再检查 lab 和 spare 两个节点。
+
+```sh
+maestro --device "$DEVICE" test tests/e2e/hosts.yaml
+node tests/e2e/check.mjs hosts
+```
+
+lab 在线，配置 8 核 CPU 和 32 GiB 内存，CPU 使用率 37.5%，内存已用 8 GiB，运行时间 3 天 4 小时。spare 离线。展开 lab 后应看到仍在运行的 Alpha。输入错误节点名 spare 时“继续”必须禁用。输入 lab 才能进入最终确认。取消后卡片应保持展开。提交重启后重新展开 lab，核对 Alpha 后再验证关机。
+
+替身收到重启请求后立即模拟恢复在线，运行时间变为 5 秒，收到关机请求后将 lab 置为离线。两次成功响应均返回空数据，界面提示请求已提交。服务不调用系统电源命令。审计记录应只有一次登录、一次 lab 重启和一次 lab 关机，误发、重复或被拒绝的宿主机请求都会导致核验失败。
+
+## 平板
+
+平板组检查横竖屏切换、双栏和全屏布局。旋转后应继续沿用同一次控制台会话。断开后从侧栏切换到 Bravo，详情不应残留 Alpha 的 IP 地址。
+
+```sh
+maestro --device "$DEVICE" test tests/e2e/tablet.yaml
+node tests/e2e/check.mjs tablet
+```
+
+## 画面验收
+
+手机第一组和平板组都需要核对控制台截图。把 SHOTS 设置为该次 Maestro 输出中包含两张截图的 takeScreenshot 目录，使用原始 PNG。初始帧应显示红、黄、蓝三条色带。点击后第一条变白，按 Tab 后第二条变绿。
+
+```sh
+node tests/e2e/check-screen.mjs "$SHOTS/console-initial.png" "$SHOTS/console.png"
+```
+
+同时核实终端出现 Ghostty SSH ready，按 Ctrl+C 后显示 Ctrl+C OK。界面、画面及对应的服务端事件全部匹配才算通过。
+
+验收后用 Ctrl+C 停止替身服务。若使用了上述端口转发，再分别执行以下命令。
+
+```sh
+adb -s "$DEVICE" reverse --remove tcp:18443
+adb -s "$DEVICE" reverse --remove tcp:12222
+```

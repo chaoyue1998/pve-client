@@ -1,0 +1,10 @@
+appId: com.pveclient.mobile
+---
+- tapOn: "Bravo"
+- assertVisible: "实例详情"
+- assertVisible: "已停止"
+- assertVisible: "连接控制台"
+- assertNotVisible: "启动并连接"
+- assertNotVisible: "断开连接"
+- assertNotVisible: "已连接"
+- takeScreenshot: bravo-details

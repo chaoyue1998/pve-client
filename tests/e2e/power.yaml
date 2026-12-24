@@ -1,0 +1,46 @@
+appId: com.pveclient.mobile
+---
+# Run on a fresh simulator and fixture. Only Alpha is running.
+- runFlow: flows/login.yaml
+- assertVisible: ".*未知.*"
+- assertVisible: ".*运行中.*"
+- runFlow: flows/alpha.yaml
+- tapOn: "强制停止"
+- assertVisible: "确认强制停止"
+- takeScreenshot: force-stop
+- tapOn: "取消"
+- assertVisible: ".*运行中.*"
+- assertVisible: "实例详情"
+- tapOn: "强制停止"
+- tapOn: "确认强制停止"
+- extendedWaitUntil:
+    notVisible: ".*运行中.*"
+    timeout: 15000
+- assertVisible: "实例详情"
+- assertVisible: "已停止"
+- tapOn: "返回列表"
+- assertVisible: "Alpha"
+- assertVisible: "Bravo"
+- assertVisible: ".*已停止.*"
+- takeScreenshot: stopped
+- tapOn: "Alpha"
+- assertVisible: "实例详情"
+- assertVisible: "已停止"
+- assertNotVisible: "启动并连接"
+- tapOn: "启动"
+- tapOn: "取消"
+- assertNotVisible: ".*运行中.*"
+- assertVisible: "实例详情"
+- tapOn: "启动"
+- tapOn: "确认启动"
+- extendedWaitUntil:
+    visible: ".*运行中.*"
+    timeout: 15000
+- assertVisible: "实例详情"
+- tapOn: "重启"
+- tapOn: "取消"
+- assertVisible: "实例详情"
+- tapOn: "重启"
+- tapOn: "确认重启"
+- assertVisible: ".*运行中.*"
+- takeScreenshot: restarted

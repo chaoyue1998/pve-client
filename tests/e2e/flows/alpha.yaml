@@ -1,0 +1,15 @@
+appId: com.pveclient.mobile
+---
+- tapOn: "Alpha"
+- assertVisible: "实例详情"
+- assertVisible: "运行中"
+- assertVisible: ".*CPU.*"
+- assertVisible: ".*内存.*"
+- assertVisible: ".*运行时间.*"
+- assertVisible: ".*IP 地址.*"
+- assertVisible: '.*192\.0\.2\.101.*'
+- assertVisible: "连接控制台"
+- assertVisible: "SSH"
+- assertNotVisible: "断开连接"
+- assertNotVisible: "已连接"
+- takeScreenshot: alpha-details

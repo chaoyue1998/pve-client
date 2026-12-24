@@ -1,0 +1,37 @@
+appId: com.pveclient.mobile
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "server"
+    timeout: 30000
+- assertNotVisible: ".*无法读取上次登录的服务器.*"
+- takeScreenshot: login
+- tapOn:
+    id: "server"
+- inputText: "127.0.0.1:18443"
+- tapOn:
+    id: "username"
+- inputText: "demo@pve"
+- swipe:
+    start: "55%,45%"
+    end: "55%,17%"
+    duration: 450
+- tapOn:
+    id: "password"
+- inputText: "demo"
+- tapOn: "登录"
+- assertVisible: "信任并登录"
+- takeScreenshot: certificate
+- tapOn: "取消"
+- tapOn: "登录"
+- tapOn: "信任并登录"
+- runFlow:
+    when:
+      visible: "保存密码[?？]|Save Password[?]?"
+    commands:
+      - tapOn: "以后|Not Now|Later"
+- assertVisible: "Alpha"
+- assertNotVisible: "Template"
+- waitForAnimationToEnd
+- takeScreenshot: inventory

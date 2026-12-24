@@ -1,0 +1,200 @@
+import CryptoKit
+import ExpoModulesCore
+import Foundation
+
+// Serialize JS calls and delegate callbacks, including consecutive input frames.
+private let transportQueue = DispatchQueue(label: "pve.transport")
+private let callbacks: OperationQueue = {
+  let queue = OperationQueue()
+  queue.maxConcurrentOperationCount = 1
+  queue.underlyingQueue = transportQueue
+  return queue
+}()
+
+private func endpoint(_ address: String, scheme: String) -> URL? {
+  guard let url = URL(string: address), url.scheme == scheme, url.host?.isEmpty == false,
+        url.user == nil, url.password == nil, url.fragment == nil else { return nil }
+  return url
+}
+
+// One ephemeral session per request or console. No connection is reused across pins.
+private final class TransportDelegate: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
+  let host: String
+  let pin: String?
+  private(set) var fingerprint: String?
+  var emit: ((String, String?) -> Void)?
+
+  init(url: URL, pin: String?) {
+    self.host = url.host(percentEncoded: false) ?? ""
+    self.pin = pin
+  }
+
+  func session(console: Bool = false) -> URLSession {
+    let config = URLSessionConfiguration.ephemeral
+    config.urlCache = nil
+    config.urlCredentialStorage = nil
+    config.httpCookieStorage = nil
+    config.httpShouldSetCookies = false
+    config.timeoutIntervalForRequest = 15
+    if !console { config.timeoutIntervalForResource = 30 }
+    return URLSession(configuration: config, delegate: self, delegateQueue: callbacks)
+  }
+
+  func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                  completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+    let space = challenge.protectionSpace
+    let brackets = CharacterSet(charactersIn: "[]")
+    guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+          space.host.trimmingCharacters(in: brackets).lowercased() == host.trimmingCharacters(in: brackets).lowercased(),
+          let trust = space.serverTrust,
+          let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate],
+          let leaf = chain.first else {
+      completionHandler(.cancelAuthenticationChallenge, nil)
+      return
+    }
+
+    let der = SecCertificateCopyData(leaf) as Data
+    let digest = SHA256.hash(data: der).map { String(format: "%02X", $0) }.joined()
+    fingerprint = digest
+    // A probe only reads the leaf. Terminate before sending any HTTP data.
+    guard pin == digest else {
+      completionHandler(.cancelAuthenticationChallenge, nil)
+      return
+    }
+    completionHandler(.useCredential, URLCredential(trust: trust))
+  }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask,
+                  willPerformHTTPRedirection response: HTTPURLResponse,
+                  newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    completionHandler(nil)
+  }
+
+  func urlSession(_ session: URLSession, webSocketTask task: URLSessionWebSocketTask,
+                  didOpenWithProtocol selected: String?) {
+    guard fingerprint == pin else {
+      emit?("error", nil)
+      return
+    }
+    emit?("open", nil)
+    receive(task)
+  }
+
+  func urlSession(_ session: URLSession, webSocketTask task: URLSessionWebSocketTask,
+                  didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?) {
+    emit?("close", nil)
+  }
+
+  private func receive(_ task: URLSessionWebSocketTask) {
+    task.receive { [weak self] result in
+      guard let self else { return }
+      guard case .success(.data(let bytes)) = result else {
+        self.emit?(task.closeCode == .normalClosure ? "close" : "error", nil)
+        return
+      }
+      self.emit?("data", bytes.base64EncodedString())
+      self.receive(task)
+    }
+  }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+    emit?(error == nil ? "close" : "error", nil)
+  }
+}
+
+public final class PveTransportModule: Module {
+  private var sockets: [String: (session: URLSession, task: URLSessionWebSocketTask)] = [:]
+  private var requests = Set<URLSession>()
+
+  public func definition() -> ModuleDefinition {
+    Name("PveTransport")
+    Events("socket")
+
+    AsyncFunction("fingerprint") { (origin: String, promise: Promise) in
+      self.http(origin, pin: nil, headers: [:], body: nil, promise: promise)
+    }.runOnQueue(transportQueue)
+
+    AsyncFunction("request") { (address: String, pin: String, headers: [String: String],
+                                body: String?, promise: Promise) in
+      self.http(address, pin: pin, headers: headers, body: body, promise: promise)
+    }.runOnQueue(transportQueue)
+
+    AsyncFunction("open") { [self] (id: String, address: String, pin: String, cookie: String, promise: Promise) in
+      guard let url = endpoint(address, scheme: "wss") else {
+        return promise.reject("ERR_NETWORK", "控制台地址无效。")
+      }
+      self.close(id)
+      var request = URLRequest(url: url, timeoutInterval: 15)
+      request.setValue(cookie, forHTTPHeaderField: "Cookie")
+      request.setValue("binary", forHTTPHeaderField: "Sec-WebSocket-Protocol")
+      let delegate = TransportDelegate(url: url, pin: pin)
+      let session = delegate.session(console: true)
+      let task = session.webSocketTask(with: request)
+      task.maximumMessageSize = 32 * 1024 * 1024
+      delegate.emit = { [weak self, weak task] type, data in
+        guard let self, let task, self.sockets[id]?.task === task else { return }
+        if type == "close" || type == "error" { self.close(id) }
+        self.sendEvent("socket", ["id": id, "type": type, "data": data])
+      }
+      self.sockets[id] = (session, task)
+      task.resume()
+      promise.resolve()
+    }.runOnQueue(transportQueue)
+
+    AsyncFunction("send") { (id: String, data: String, promise: Promise) in
+      guard let task = self.sockets[id]?.task, let bytes = Data(base64Encoded: data) else {
+        return promise.reject("ERR_NETWORK", "无法发送控制台数据。")
+      }
+      task.send(.data(bytes)) { error in
+        if error == nil { promise.resolve() }
+        else { promise.reject("ERR_NETWORK", "控制台连接已断开。") }
+      }
+    }.runOnQueue(transportQueue)
+
+    AsyncFunction("close") { (id: String) in
+      self.close(id)
+    }.runOnQueue(transportQueue)
+
+    OnDestroy {
+      transportQueue.async {
+        for id in self.sockets.keys { self.close(id) }
+        for request in self.requests { request.invalidateAndCancel() }
+        self.requests.removeAll()
+      }
+    }
+  }
+
+  private func http(_ address: String, pin: String?, headers: [String: String], body: String?, promise: Promise) {
+    guard let url = endpoint(address, scheme: "https") else {
+      return promise.reject("ERR_NETWORK", "请输入有效的 HTTPS 地址。")
+    }
+    var request = URLRequest(url: url)
+    request.httpMethod = body == nil ? "GET" : "POST"
+    request.allHTTPHeaderFields = headers
+    request.httpBody = body?.data(using: .utf8)
+    let delegate = TransportDelegate(url: url, pin: pin)
+    let session = delegate.session()
+    requests.insert(session)
+    session.dataTask(with: request) { [weak self] data, response, error in
+      session.finishTasksAndInvalidate()
+      self?.requests.remove(session)
+      guard let digest = delegate.fingerprint else {
+        return promise.reject("ERR_NETWORK", "无法获取证书，请检查服务器地址、端口和本地网络权限。")
+      }
+      guard let pin else { return promise.resolve(digest) }
+      guard digest == pin else {
+        return promise.reject("ERR_CERT_CHANGED", "服务器证书已更改，请重新核对指纹。")
+      }
+      guard error == nil, let response = response as? HTTPURLResponse, let data else {
+        return promise.reject("ERR_NETWORK", "连接服务器失败，请检查网络和服务器地址。")
+      }
+      promise.resolve(["status": response.statusCode, "body": String(decoding: data, as: UTF8.self)])
+    }.resume()
+  }
+
+  private func close(_ id: String) {
+    guard let socket = sockets.removeValue(forKey: id) else { return }
+    socket.task.cancel(with: .goingAway, reason: nil)
+    socket.session.invalidateAndCancel()
+  }
+}

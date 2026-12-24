@@ -1,0 +1,75 @@
+appId: com.pveclient.mobile
+---
+- runFlow: flows/login.yaml
+- runFlow: flows/alpha.yaml
+- tapOn: "连接控制台"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: console-initial
+- tapOn:
+    point: "50%,50%"
+- tapOn: "Tab"
+- waitForAnimationToEnd
+- takeScreenshot: console
+- tapOn: "断开连接"
+- assertVisible: "实例详情"
+- tapOn: "返回列表"
+- runFlow: flows/bravo.yaml
+- tapOn: "连接控制台"
+- assertVisible: "启动并连接"
+- takeScreenshot: start
+- tapOn: "取消"
+- assertVisible: "实例详情"
+- assertVisible: "已停止"
+- tapOn: "连接控制台"
+- tapOn: "启动并连接"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- tapOn: "断开连接"
+- assertVisible: "实例详情"
+- assertVisible: "运行中"
+- assertVisible: '.*192\.0\.2\.102.*'
+- tapOn: "关机"
+- tapOn: "确认关机"
+- assertVisible: ".*已停止.*"
+- assertVisible: "实例详情"
+- tapOn: "返回列表"
+- runFlow: flows/alpha.yaml
+- tapOn: "SSH"
+- assertVisible: "192.0.2.101"
+- takeScreenshot: ssh-address
+- tapOn:
+    id: "ssh-host"
+- eraseText
+- inputText: "127.0.0.1"
+- tapOn:
+    id: "ssh-port"
+- eraseText
+- inputText: "12222"
+- tapOn:
+    id: "ssh-username"
+- inputText: "demo"
+- swipe:
+    start: "55%,45%"
+    end: "55%,17%"
+    duration: 450
+- tapOn:
+    id: "ssh-password"
+- inputText: "demo"
+- pressKey: enter
+- tapOn: "信任并连接"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- tapOn: 'Ctrl\+C'
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: terminal
+- tapOn: "断开连接"
+- assertVisible: "实例详情"
+- tapOn: "返回列表"
+- tapOn: "退出登录"
+- assertVisible: "登录"

@@ -1,0 +1,19 @@
+appId: com.pveclient.mobile
+---
+- assertVisible:
+    id: "host-confirm"
+- assertVisible:
+    text: "继续"
+    enabled: false
+- tapOn:
+    id: "host-confirm"
+- inputText: "spare"
+- assertVisible:
+    text: "继续"
+    enabled: false
+- eraseText
+- inputText: "lab"
+- assertVisible:
+    text: "继续"
+    enabled: true
+- tapOn: "继续"

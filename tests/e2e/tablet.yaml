@@ -1,0 +1,34 @@
+appId: com.pveclient.mobile
+---
+- setOrientation: PORTRAIT
+- runFlow: flows/login.yaml
+- assertVisible: "选择一个实例"
+- runFlow: flows/alpha.yaml
+- tapOn: "连接控制台"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- assertVisible: "Bravo"
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- assertVisible: "已连接"
+- assertVisible: "Bravo"
+- takeScreenshot: tablet-landscape
+- tapOn: "全屏"
+- assertNotVisible: "Bravo"
+- waitForAnimationToEnd
+- takeScreenshot: console-initial
+- tapOn:
+    point: "50%,50%"
+- tapOn: "Tab"
+- waitForAnimationToEnd
+- takeScreenshot: console
+- setOrientation: PORTRAIT
+- assertVisible: "已连接"
+- tapOn: "断开连接"
+- assertVisible: "实例详情"
+- assertVisible: "Bravo"
+- runFlow: flows/bravo.yaml
+- assertNotVisible: '.*192\.0\.2\.101.*'
+- tapOn: "退出登录"
+- assertVisible: "登录"

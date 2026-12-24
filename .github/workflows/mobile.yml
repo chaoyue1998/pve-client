@@ -1,0 +1,154 @@
+name: Mobile packages
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 构建平台
+        type: choice
+        default: all
+        options: [all, android, ios]
+
+permissions:
+  contents: read
+
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo lint
+      - run: npx tsc --noEmit
+
+  android:
+    needs: check
+    if: inputs.platform != 'ios'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install native build tools
+        run: sdkmanager --install 'ndk;27.1.12297006' 'cmake;3.22.1'
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build standalone APK
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2
+      - name: Sign and verify APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          store="$RUNNER_TEMP/pve.keystore"
+          trap 'rm -f "$store"' EXIT
+          if [[ -n "$KEYSTORE" ]]; then
+            : "${STORE_PASS:?Missing ANDROID_KEYSTORE_PASSWORD}" "${KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}"
+            export KEY_PASS="${KEY_PASS:-$STORE_PASS}"
+            printf '%s' "$KEYSTORE" | base64 --decode > "$store"
+          else
+            echo "::warning::Signing with a temporary key. Future builds will require reinstalling."
+            STORE_PASS=$(openssl rand -hex 24)
+            export STORE_PASS KEY_PASS="$STORE_PASS" KEY_ALIAS=preview
+            keytool -genkeypair -alias "$KEY_ALIAS" -dname "CN=PVE Client Preview" -keyalg RSA \
+              -keysize 3072 -validity 365 -keystore "$store" -storepass:env STORE_PASS -keypass:env KEY_PASS
+          fi
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" sign --ks "$store" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out PVEClient.apk \
+            android/app/build/outputs/apk/release/app-release.apk
+          "$signer" verify --verbose PVEClient.apk
+          unzip -Z1 PVEClient.apk | grep -x 'assets/index.android.bundle'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PVEClient-Android
+          path: PVEClient.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  ios:
+    needs: check
+    if: inputs.platform != 'android'
+    env:
+      EXPO_PRECOMPILED_FLAVOR: release
+      COCOAPODS_DISABLE_STATS: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [iphoneos, iphonesimulator]
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build and package iOS
+        env:
+          SDK: ${{ matrix.sdk }}
+        run: |
+          set -euo pipefail
+          if [[ "$SDK" == iphoneos ]]; then
+            destination="generic/platform=iOS"
+            signing=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
+          else
+            destination="generic/platform=iOS Simulator"
+            signing=(CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ARCHS=arm64)
+          fi
+          xcodebuild -workspace ios/PVEClient.xcworkspace -scheme PVEClient -configuration Release \
+            -sdk "$SDK" -destination "$destination" -derivedDataPath "$RUNNER_TEMP/build" \
+            "${signing[@]}" build
+          app="$RUNNER_TEMP/build/Build/Products/Release-$SDK/PVEClient.app"
+          test -s "$app/PVEClient"
+          test -s "$app/main.jsbundle"
+          test -d "$app/GhosttyTerminal.bundle"
+          mkdir out
+          if [[ "$SDK" == iphoneos ]]; then
+            mkdir Payload
+            mv "$app" Payload/
+            ditto -c -k --norsrc --keepParent Payload out/PVEClient-unsigned.ipa
+            unzip -Z1 out/PVEClient-unsigned.ipa | grep -Fx 'Payload/PVEClient.app/main.jsbundle'
+          else
+            codesign --verify "$app"
+            ditto -c -k --norsrc --keepParent "$app" out/PVEClient-simulator.zip
+            unzip -Z1 out/PVEClient-simulator.zip | grep -Fx 'PVEClient.app/main.jsbundle'
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PVEClient-${{ matrix.sdk }}
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
