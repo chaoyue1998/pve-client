@@ -1,49 +1,52 @@
 # PVE Client
 
-在 iPhone、iPad 和 Android 手机或平板上管理 Proxmox VE。查看虚拟机和容器的运行状态，打开控制台，或通过 SSH 登录 Linux。设备直接连接你的服务器，无需部署中转服务。
+**English** · [简体中文](README.zh-CN.md)
 
-## 下载与安装
+Manage Proxmox VE from an Android phone or tablet, iPhone, or iPad. Check virtual machines and containers, open a console, or connect to Linux over SSH. Your device connects directly to your servers.
 
-| 设备 | 最新版下载 | 安装方式 |
+The app interface is in Simplified Chinese. This guide includes the labels you’ll see on screen.
+
+## Download and install
+
+| Device | Latest version | Installation |
 | --- | --- | --- |
-| Android 手机、平板 | [下载 APK](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient.apk) | 在 64 位设备上打开 APK 安装。如果更新时提示签名冲突，需先卸载旧版，卸载会清除本地设置。 |
-| iPhone、iPad | [下载未签名 IPA](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-unsigned.ipa) | **不能直接安装**，需先使用适用于该设备的 Apple 证书和描述文件重新签名。 |
-| Apple 芯片 Mac 上的 iOS 模拟器 | [下载模拟器 ZIP](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-simulator.zip) | 解压后将 `PVEClient.app` 拖入已启动的模拟器。 |
+| 64-bit Android 7.0 or later | [Download APK](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient.apk) | Open the APK to install it. If Android reports a signature conflict when updating, uninstall the old version first. This clears local settings. |
+| iPhone or iPad running iOS or iPadOS 16.4 or later | [Download IPA](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-unsigned.ipa) | **The IPA is unsigned.** Sign it with an Apple certificate and a provisioning profile valid for your device before installing it. |
 
-[查看版本说明](https://github.com/chaoyue1998/pve-client/releases/latest) · [下载 SHA-256 校验值](https://github.com/chaoyue1998/pve-client/releases/latest/download/SHA256SUMS)
+[Release notes and SHA-256 checksums](https://github.com/chaoyue1998/pve-client/releases/latest)
 
-## 首次登录
+## Sign in for the first time
 
-1. 让设备通过内网或 VPN 访问 PVE。填写域名或 IP，例如 `pve.example.com:8006`。连接使用 HTTPS，默认端口为 `8006`。
-2. 输入带认证域的用户名（如 `user@pam` 或 `user@pve`）和密码，点 **登录**。目前支持账号密码登录，暂不支持双因素认证和单点登录。
-3. 将应用显示的 SHA-256 证书指纹与服务器本机或管理员提供的指纹比对。**完全一致后再信任**，自签名证书无需在手机上安装 CA。证书变化时请重新核对。
+1. Connect to your PVE network over Wi-Fi or a VPN. Enter a hostname or IP address, such as `pve.example.com:8006`. The app uses HTTPS and defaults to port `8006`.
+2. Enter your username with its authentication realm, such as `user@pam` or `user@pve`, and your password. Tap **登录** (Sign in). Two-factor authentication and single sign-on are currently unsupported.
+3. Compare the SHA-256 certificate fingerprint with the one shown on the server or provided by a trusted administrator. **Trust the certificate only if the fingerprints match.** You can use a self-signed certificate without installing a CA on your device. Verify the fingerprint again if it changes.
 
-应用记住服务器地址、用户名和已信任的指纹，不保存登录密码。
+The app remembers server addresses, usernames, and trusted fingerprints. It does not save passwords.
 
-## 管理虚拟机和容器
+## Manage VMs and containers
 
-按名称、编号或节点搜索，或按 QEMU 虚拟机、LXC 容器筛选。点按任意一行进入详情，查看节点、状态、CPU、内存、运行时间和 IP 地址。
+Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row to see the instance’s status, node, CPU and memory usage, uptime, and IP addresses.
 
-- **连接控制台** 打开内置 noVNC，适合查看开机画面、操作桌面或排查网络问题。实例已停止时，确认启动后会自动连接。
-- **SSH** 打开 Linux 终端。可使用自动识别的 IP，也可手动修改地址和端口。输入 Linux 账号和密码，首次连接时核对 SSH 主机指纹。快捷栏提供 Esc、Tab、方向键、Ctrl、Alt 和 Ctrl+C 等常用组合键。
-- **电源管理** 可启动、正常关机、重启或强制停止实例。强制停止可能导致数据丢失，需要再次确认。
+- **连接控制台** (Console) opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
+- **SSH** opens a Linux terminal. Check the detected IP address or enter a different address and port. Use the Linux account’s credentials and verify the SSH host fingerprint on first connection. The keyboard includes Esc, Tab, arrows, Ctrl, Alt, and shortcuts such as Ctrl+C.
+- **电源管理** (Power) lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
-| 实例详情 | SSH 终端 | 宿主机 |
+| Instance details | SSH terminal | Host node |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/phone.png" alt="虚拟机资源、连接与电源管理" width="245"> | <img src="docs/screenshots/ssh.png" alt="SSH 终端和快捷键栏" width="245"> | <img src="docs/screenshots/host.png" alt="宿主机资源和受影响的实例" width="245"> |
+| <img src="docs/screenshots/phone.png" alt="Instance resources, connections and power controls" width="245"> | <img src="docs/screenshots/ssh.png" alt="SSH terminal with keyboard shortcuts" width="245"> | <img src="docs/screenshots/host.png" alt="Host resources and affected instances" width="245"> |
 
-手机连接后全屏显示。平板宽屏可同时查看实例列表和详情，也可收起侧栏扩大操作区域。切换实例会断开当前连接。
+On phones, sessions open full screen. On wide tablets, you can keep the instance list beside the details or hide the sidebar during a session. Switching instances disconnects the current session.
 
-![平板上的实例列表与详情双栏视图](docs/screenshots/tablet.png)
+![Instance list and details side by side on a tablet](docs/screenshots/tablet.png)
 
-## 管理宿主机
+## Manage host nodes
 
-从实例列表顶部进入 **宿主机**，展开节点查看在线状态、资源占用和当前账号可见的未停止实例。选择 **关闭宿主机** 或 **重启宿主机** 后，核对影响范围，输入节点名并再次确认。
+Tap **宿主机** (Hosts) above the instance list. Expand a node to see its status, resource usage, and active instances visible to your account. Choose **关闭宿主机** (Shut down host) or **重启宿主机** (Reboot host), review the impact, type the node name, and confirm.
 
-**操作会影响整台服务器**，包括当前账号看不到的实例。PVE 会处理运行中的实例。管理节点离线后，应用可能无法确认最终结果。单节点关机后需通过其他方式开机。
+**This affects the entire server**, including instances hidden from your account. PVE handles running instances. If the management node goes offline, the app may lose contact before it can confirm the result. On a single-node system, you’ll need another way to power the server back on.
 
-## 连接遇到问题
+## Troubleshooting
 
-- **没有自动获取 IP** 时，可在 SSH 页面手动填写。QEMU 虚拟机需启用并运行 Guest Agent，账号也要有查询权限。
-- **能打开控制台但连不上 SSH** 时，请检查设备能否直接访问 Linux 的 SSH 地址和端口，以及主机是否允许密码登录。
-- **能登录但打不开控制台** 时，请确认账号有控制台权限。如果使用反向代理，还需允许 WebSocket 连接。
+- **No IP address detected** — Enter the address manually in SSH. For QEMU VMs, make sure the Guest Agent is enabled and running and your account can query it.
+- **The console works but SSH fails** — Check that your device can reach the Linux host on its SSH port and that the host allows password authentication.
+- **You can sign in but the console won’t open** — Check your console permissions. If you use a reverse proxy, make sure it supports WebSocket connections.
