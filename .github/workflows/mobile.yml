@@ -52,7 +52,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install native build tools
-        run: sdkmanager --install 'ndk;27.1.12297006' 'cmake;3.22.1'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.1.12297006' 'cmake;3.22.1'
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       - name: Build standalone APK
