@@ -18,6 +18,26 @@ export async function save(scope: string, address: string, value: string) {
   });
 }
 
+type Profile = {
+  address: string;
+  username: string;
+  credentials?: { pin: string; password: string };
+};
+
+export async function readProfile(): Promise<Profile | null> {
+  const data = await read('profile', 'last');
+  return data ? JSON.parse(data) : null;
+}
+
+export function saveProfile({ address, username, credentials }: Profile) {
+  return save('profile', 'last', JSON.stringify({ address, username, credentials }));
+}
+
+export async function forgetPassword() {
+  const profile = await readProfile();
+  if (profile?.credentials) await saveProfile({ address: profile.address, username: profile.username });
+}
+
 export function confirmAction(title: string, details: string, action: string, danger = false) {
   return new Promise<boolean>(resolve => {
     Alert.alert(title, details, [

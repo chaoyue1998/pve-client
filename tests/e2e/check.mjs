@@ -16,6 +16,11 @@ https.get('https://127.0.0.1:18443/events', { rejectUnauthorized: false }, res =
       console.log('Exactly one login was submitted.');
       return;
     }
+    if (process.argv[2] === 'keep-login') {
+      deepStrictEqual(JSON.parse(body).data, ['login', 'login', 'login']);
+      console.log('Exactly three PVE logins were submitted.');
+      return;
+    }
     if (process.argv[2] === 'tablet') {
       deepStrictEqual(JSON.parse(body).data, [
         'login', 'Alpha frame', 'Alpha pointer', 'Alpha Tab',

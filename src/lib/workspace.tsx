@@ -1,9 +1,9 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import { AppError, Expired, type Guest, message, type Problem, problemOf, Pve, statusOf, titleOf, type Action } from './pve';
-import { confirmAction } from './trust';
+import { confirmAction, forgetPassword } from './trust';
 
 export type Target = { vm: Guest; mode: 'console' | 'ssh' };
 type Task = Action | Target['mode'];
@@ -125,11 +125,25 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
     }
   }
 
+  async function signOut() {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    try {
+      await forgetPassword();
+      if (!controller.signal.aborted) logout();
+    } catch {
+      Alert.alert(t('errors.forgetPassword'));
+    } finally {
+      pending.current = null;
+    }
+  }
+
   function openShell(node: string) {
     setTarget({ mode: 'shell', node });
   }
 
-  return { client, logout, guests, refreshing, refresh, busy, error, run, target, openShell, selected, select, inspect };
+  return { client, logout, signOut, guests, refreshing, refresh, busy, error, run, target, openShell, selected, select, inspect };
 }
 
 const Auth = createContext<{

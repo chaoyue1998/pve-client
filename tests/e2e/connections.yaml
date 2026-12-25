@@ -7,8 +7,8 @@ appId: com.pveclient.mobile
 - extendedWaitUntil:
     visible: "已连接"
     timeout: 15000
-- tapOn: "触控板模式"
 - assertVisible: "直接触摸模式"
+- assertVisible: "右键"
 - waitForAnimationToEnd
 - swipe:
     start: "45%,50%"
@@ -20,6 +20,7 @@ appId: com.pveclient.mobile
 - takeScreenshot: trackpad
 - tapOn: "直接触摸模式"
 - assertVisible: "触控板模式"
+- assertNotVisible: "右键"
 - waitForAnimationToEnd
 - tapOn:
     point: "25%,50%"

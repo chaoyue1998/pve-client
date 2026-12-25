@@ -1,0 +1,62 @@
+appId: com.pveclient.mobile
+---
+# First sign in without changing the default.
+- runFlow: flows/login.yaml
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: '.*127\.0\.0\.1:18443.*'
+    timeout: 30000
+- assertVisible: "demo@pve"
+- scrollUntilVisible:
+    element: "保持登录"
+- assertVisible:
+    text: "保持登录"
+    checked: false
+- tapOn: "保持登录"
+- assertVisible:
+    text: "保持登录"
+    checked: true
+- tapOn:
+    id: "password"
+- inputText: "demo"
+- scrollUntilVisible:
+    element: "登录"
+- tapOn: "登录"
+- runFlow:
+    when:
+      visible: "保存密码[?？]|Save Password[?]?"
+    commands:
+      - tapOn: "以后|Not Now|Later"
+- assertVisible: "Alpha"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Alpha"
+    timeout: 30000
+- assertVisible: "Bravo"
+- assertNotVisible: "登录"
+- tapOn: "退出登录"
+- assertVisible: '.*127\.0\.0\.1:18443.*'
+- assertVisible: "demo@pve"
+- scrollUntilVisible:
+    element: "登录"
+- assertVisible:
+    text: "保持登录"
+    checked: false
+- tapOn: "登录"
+- assertVisible: "请填写用户名、认证域和密码，例如 user@pam。"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: '.*127\.0\.0\.1:18443.*'
+    timeout: 30000
+- assertVisible: "demo@pve"
+- scrollUntilVisible:
+    element: "登录"
+- assertVisible:
+    text: "保持登录"
+    checked: false
+- tapOn: "登录"
+- assertVisible: "请填写用户名、认证域和密码，例如 user@pam。"
+- assertNotVisible: "Alpha"

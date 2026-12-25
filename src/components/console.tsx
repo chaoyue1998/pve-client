@@ -30,7 +30,7 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
   const web = useRef<WebView<object>>(null);
   const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
   const [zoom, setZoom] = useState(false);
-  const [trackpad, setTrackpad] = useState(false);
+  const [trackpad, setTrackpad] = useState(true);
   const [online, setOnline] = useState(false);
   const [error, setError] = useState<Problem>();
   const active = useRef(true);
@@ -68,6 +68,10 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
     const timeout = setTimeout(() => end('consoleTimeout'), 30000);
     return () => clearTimeout(timeout);
   }, [online, error, end]);
+
+  useEffect(() => {
+    if (online) inject('trackpad', trackpad ? '1' : '');
+  }, [online, trackpad, inject]);
 
   async function handle(payload: string) {
     if (!active.current) return;
@@ -135,7 +139,7 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
           onPress={() => { setZoom(!zoom); inject('zoom', zoom ? '' : '1'); }} />
         <IconButton label={trackpad ? t('directTouch') : t('trackpad')} name="mouse"
           tint={trackpad ? color.orange : color.dim}
-          onPress={() => { inject('trackpad', trackpad ? '' : '1'); setTrackpad(!trackpad); }} />
+          onPress={() => setTrackpad(value => !value)} />
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}>
           <KeyBar keys={['Esc', 'Tab', 'Enter', '←', '↑', '↓', '→', 'Del', 'Ctrl+Alt+Del']}
             onKey={key => inject('key', key)} />

@@ -59,7 +59,7 @@ function Inventory({ workspace: w, selected, onSelect }: {
         <Text style={[s.title, { flex: 1, fontSize: 24 }]}>{t('instances')}</Text>
         <LanguagePicker compact disabled={busy} />
         <IconButton label={t('refresh')} name="refresh" onPress={() => w.refresh()} disabled={busy || w.refreshing} />
-        <IconButton label={t('signOut')} name="logout" onPress={() => w.logout()} disabled={busy} />
+        <IconButton label={t('signOut')} name="logout" onPress={w.signOut} disabled={busy} />
       </View>
       <View style={[s.row, { marginBottom: 8, minHeight: 36 }]}>
         <Text style={[s.small, { flex: 1 }]} numberOfLines={1}>

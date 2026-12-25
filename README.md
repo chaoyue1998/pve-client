@@ -21,14 +21,14 @@ The app follows your system language by default. It uses Simplified Chinese for 
 2. Enter your username with its authentication realm, such as `user@pam` or `user@pve`, and your password. Tap **Sign in**. Two-factor authentication and single sign-on are currently unsupported.
 3. Compare the SHA-256 certificate fingerprint with the one shown on the server or provided by a trusted administrator. **Trust the certificate only if the fingerprints match.** You can use a self-signed certificate without installing a CA on your device. Verify the fingerprint again if it changes.
 
-The app remembers server addresses, usernames, and trusted fingerprints. It does not save passwords.
+By default, the app remembers only server addresses, usernames, and trusted fingerprints. On a personal device, select **Stay signed in** to save your PVE password in the device’s secure storage after a successful sign-in. The app opens your instance list automatically next time. If the certificate changes or the password stops working, sign in again. **Sign out** removes the saved password. The app never saves SSH or jump host passwords.
 
 ## Manage VMs and containers
 
 Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row to see the instance’s status, node, CPU and memory usage, uptime, and IP addresses.
 
 - **Open console** opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
-- **Trackpad mode** is available from the mouse icon in the console. Slide to move the pointer, tap or double-tap to click, and hold then slide to drag. Tap with two fingers or use **Right click** to open a context menu. Slide two fingers vertically to scroll. Tap the mouse icon again to return to direct touch.
+- **Trackpad mode** is on by default each time the console connects. Slide to move the pointer, tap or double-tap to click, and hold then slide to drag. Tap with two fingers or use **Right click** to open a context menu. Slide two fingers vertically to scroll. Tap the mouse icon to switch between trackpad and direct touch.
 - **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE host’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that host. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
 - **Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
