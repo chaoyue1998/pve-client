@@ -32,6 +32,7 @@ export function Ssh({ client, vm, onConnected, onExpired }: ConnectionProps) {
   const profile = [client.origin, client.username, vm.type, vm.vmid].join('/');
   const [ips, setIps] = useState<string[]>();
   const [guest, setGuest] = useState(empty);
+  const allowJump = vm.type === 'qemu';
   const [viaJump, setViaJump] = useState(false);
   const [jump, setJump] = useState({ ...empty, host: new URL(client.origin).hostname });
   const [error, setError] = useState<Problem>();
@@ -63,7 +64,7 @@ export function Ssh({ client, vm, onConnected, onExpired }: ConnectionProps) {
       const previous = saved ? JSON.parse(saved) : {};
       if (!editedLogin.current) {
         setGuest({ ...empty, user: previous.user ?? '', port: previous.port ?? '22' });
-        if (previous.jump) {
+        if (allowJump && previous.jump) {
           setViaJump(true);
           setJump({ ...empty, ...previous.jump });
         }
@@ -79,7 +80,7 @@ export function Ssh({ client, vm, onConnected, onExpired }: ConnectionProps) {
     }
     load().catch(() => setIps([]));
     return () => { cancelled = true; cleanup(); };
-  }, [client, vm, profile, cleanup, onExpired]);
+  }, [client, vm, profile, allowJump, cleanup, onExpired]);
 
   async function submit() {
     if (attempt.current) return;
@@ -153,7 +154,7 @@ export function Ssh({ client, vm, onConnected, onExpired }: ConnectionProps) {
       contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingVertical: 24, justifyContent: 'center' }}>
       <View style={{ width: '100%', maxWidth: 460, alignSelf: 'center', gap: 16 }}>
         <Text style={s.title}>{t('sshLogin')}</Text>
-        <View style={[s.row, { backgroundColor: color.surface, borderRadius: 12, padding: 4, gap: 4 }]}>
+        {allowJump && <View style={[s.row, { backgroundColor: color.surface, borderRadius: 12, padding: 4, gap: 4 }]}>
           {[false, true].map(value => (
             <Pressable key={String(value)} accessibilityRole="button" accessibilityState={{ selected: viaJump === value }}
               disabled={busy} onPress={() => { editedLogin.current = true; setViaJump(value); setError(undefined); }}
@@ -161,7 +162,7 @@ export function Ssh({ client, vm, onConnected, onExpired }: ConnectionProps) {
               <Text style={[s.label, viaJump === value && { color: color.orange }]}>{value ? t('viaJump') : t('directSsh')}</Text>
             </Pressable>
           ))}
-        </View>
+        </View>}
         <Text style={s.hint}>{viaJump ? t('jumpHint') : t('sshHint')}</Text>
         {viaJump && <>
           <Text style={s.name}>{t('jumpHost')}</Text>

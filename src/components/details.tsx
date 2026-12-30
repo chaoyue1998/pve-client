@@ -19,7 +19,6 @@ export function GuestDetails({ vm, workspace: w, back }: {
   const stopped = statusOf(vm) === 'stopped';
   const disabled = Boolean(busy) || (!running && !stopped);
   const canEnter = client.canEnter(vm);
-  const consoleTint = canEnter ? color.text : color.bg;
   const actions = running ? (['shutdown', 'reboot', 'stop'] as const) : stopped ? (['start'] as const) : [];
 
   useFocusEffect(useCallback(() => {
@@ -41,6 +40,17 @@ export function GuestDetails({ vm, workspace: w, back }: {
   async function run(task: Parameters<WorkspaceState['run']>[1]) {
     const next = await w.run(vm, task);
     if (next && focused.current) router.push('/session');
+  }
+
+  function connection(task: 'console' | 'enter' | 'ssh', label: string, primary: boolean) {
+    const tint = primary ? color.bg : color.text;
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled}
+        onPress={() => run(task)} style={({ pressed }) => [d.connect, primary ? d.primary : d.secondary, (pressed || disabled) && s.dim]}>
+        <Icon name={task === 'console' ? 'qemu' : 'terminal'} tint={tint} />
+        <Text style={[s.name, { color: tint, flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
+      </Pressable>
+    );
   }
 
   return (
@@ -79,22 +89,10 @@ export function GuestDetails({ vm, workspace: w, back }: {
               ips.length ? ips.join('\n') : t('noIp')}</Text>
           </View>
         </View>
-        {canEnter && <Pressable accessibilityRole="button" accessibilityLabel={t('enterContainer')} disabled={disabled}
-          onPress={() => run('enter')} style={({ pressed }) => [d.connect, { marginTop: 6 }, (pressed || disabled) && s.dim]}>
-          <Icon name="terminal" tint={color.bg} />
-          <Text style={[s.name, { color: color.bg }]}>{t('enterContainer')}</Text>
-        </Pressable>}
-        <View style={[s.row, !canEnter && { marginTop: 6 }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('openConsole')} disabled={disabled}
-            onPress={() => run('console')} style={({ pressed }) => [d.connect, canEnter ? d.secondary : { flex: 1.7 }, (pressed || disabled) && s.dim]}>
-            <Icon name="qemu" tint={consoleTint} />
-            <Text style={[s.name, { color: consoleTint, flexShrink: 1, textAlign: 'center' }]}>{t('openConsole')}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="SSH" disabled={disabled}
-            onPress={() => run('ssh')} style={({ pressed }) => [d.connect, d.secondary, (pressed || disabled) && s.dim]}>
-            <Icon name="terminal" tint={color.text} />
-            <Text style={s.name}>SSH</Text>
-          </Pressable>
+        <View style={[s.row, { marginTop: 6 }]}>
+          {vm.type === 'qemu' && connection('console', t('openConsole'), true)}
+          {canEnter && connection('enter', t('oneTapLogin'), true)}
+          {connection('ssh', vm.type === 'lxc' ? t('directSsh') : 'SSH', vm.type === 'lxc' && !canEnter)}
         </View>
         {!!busy && <View style={s.row}><ActivityIndicator color={color.orange} /><Text style={[s.hint, { flex: 1 }]}>{busy}</Text></View>}
         {stopped && <Text style={s.small}>{t('stoppedHint')}</Text>}
@@ -119,8 +117,9 @@ const d = StyleSheet.create({
   card: { borderRadius: 16, backgroundColor: color.surface, padding: 16 },
   icon: { backgroundColor: color.raised, width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   value: { flex: 1, color: color.text, fontSize: 15, lineHeight: 21, textAlign: 'right' },
-  connect: { minHeight: 54, backgroundColor: color.orange, borderRadius: 14,
+  connect: { minHeight: 54, borderRadius: 14,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  primary: { flex: 1.7, backgroundColor: color.orange },
   secondary: { flex: 1, backgroundColor: color.raised },
   action: { flex: 1, minHeight: 76, backgroundColor: color.surface, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center', gap: 7 },

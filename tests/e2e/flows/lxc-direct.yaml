@@ -1,0 +1,10 @@
+appId: com.pveclient.mobile
+---
+- assertVisible: "SSH 登录"
+- assertVisible: "192.0.2.102"
+- assertVisible:
+    id: "ssh-password"
+- assertNotVisible: "经 PVE 跳转"
+- assertNotVisible: "直连"
+- assertNotVisible:
+    id: "jump-host"

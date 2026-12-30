@@ -70,7 +70,7 @@
   "loading": "Loading…",
   "noIp": "Unavailable. Enter manually in SSH.",
   "openConsole": "Open console",
-  "enterContainer": "Enter container",
+  "oneTapLogin": "One-tap login",
   "stoppedHint": "This instance is stopped. You’ll be asked to start it before connecting.",
   "power": "Power",
   "unsupported": "Actions are unavailable in this state. Refresh the details.",
