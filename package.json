@@ -1,6 +1,6 @@
 {
   "name": "pve_client",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "license": "GPL-3.0-only",
   "main": "expo-router/entry",
   "dependencies": {
@@ -44,14 +44,12 @@
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
-    "patch-package": "^8.0.1",
     "pngjs": "^7.0.0",
     "ssh2": "^2.0.0",
     "typescript": "~6.0.3",
     "ws": "^8.23.4"
   },
   "scripts": {
-    "postinstall": "patch-package --error-on-fail",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",

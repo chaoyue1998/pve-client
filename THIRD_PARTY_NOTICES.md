@@ -54,8 +54,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-The local [Ghostty terminal patch](patches/@leonsilicon+expo-libghostty+0.13.0.patch) modifies the iOS keyboard accessory bar.
-
 ## noVNC
 
 Copyright (C) 2022 The noVNC authors. The noVNC core is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). PVE Client bundles a minified copy. Download the [unminified noVNC 1.7.0 source package](https://registry.npmjs.org/@novnc/novnc/-/novnc-1.7.0.tgz), including AUTHORS, LICENSE.txt and the original license notices. The application integration is in [console/viewer.js](console/viewer.js).

@@ -49,19 +49,11 @@ appId: com.pveclient.mobile
 - assertNotVisible:
     id: "ssh-password"
 - runFlow: flows/shell-background.yaml
-- runFlow: flows/terminal-keyboard.yaml
-- tapOn: 'Ctrl\+C'
+- runFlow: flows/ctrl-c.yaml
 - waitForAnimationToEnd
 - takeScreenshot: lxc-terminal
-- runFlow:
-    when:
-      notVisible: 'Ctrl\+D'
-    commands:
-      - swipe:
-          from:
-            text: 'Ctrl\+C'
-          direction: LEFT
-- tapOn: 'Ctrl\+D'
+- tapOn: "Control"
+- inputText: "d"
 - assertVisible: "容器终端已断开。"
 - assertNotVisible: "已连接"
 - takeScreenshot: lxc-exit

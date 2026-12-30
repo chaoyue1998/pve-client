@@ -118,7 +118,7 @@ adb -s "$DEVICE" reverse --remove tcp:12223
 
 跳板替身仅将测试地址 192.0.2.101:22 转到本机 SSH 替身。核对 jump-terminal 与 node-shell 截图分别显示 Ghostty SSH ready 和 Node shell ready，且都有 Ctrl+C OK。离线节点不显示 Shell 入口。检查脚本还会验证跳板和节点终端已断开。
 
-iOS 上用重新构建的 App 打开 SSH、节点 Shell 和 LXC。点终端后，键盘上方应只有一行快捷键。左右滑动时，右侧的收起键盘按钮应保持固定。收起后快捷栏一起消失，点终端可再次唤起，连接保持正常。
+Android 和 iOS 均需启用软键盘。点按 SSH、节点 Shell 或 LXC 终端时，键盘上方应只显示 Ghostty 原生快捷栏。点按 ⌃（Control）再输入 c 或 d，分别发送 Ctrl+C 或 Ctrl+D。
 
 iOS 上，节点 Shell 和下方的 LXC 流程都会在连接后回到主屏幕 8 秒，再返回原终端。核对返回后仍显示“已连接”，Ctrl+C 有回显，服务端记录只有一次 Shell 登录。真机复测时不要挂载调试器，模拟器可能在进程挂起后仍保留连接。
 

@@ -53,8 +53,7 @@ appId: com.pveclient.mobile
 - assertVisible: '.*192\.0\.2\.101:22.*'
 - tapOn: "信任并连接"
 - assertVisible: "已连接"
-- runFlow: flows/terminal-keyboard.yaml
-- tapOn: 'Ctrl\+C'
+- runFlow: flows/ctrl-c.yaml
 - takeScreenshot: jump-terminal
 - tapOn: "断开连接"
 - tapOn: "返回列表"
@@ -67,8 +66,7 @@ appId: com.pveclient.mobile
 - assertVisible: "已连接"
 - assertNotVisible: "SSH 登录"
 - runFlow: flows/shell-background.yaml
-- runFlow: flows/terminal-keyboard.yaml
-- tapOn: 'Ctrl\+C'
+- runFlow: flows/ctrl-c.yaml
 - takeScreenshot: node-shell
 - tapOn: "断开连接"
 - assertVisible: "节点"
