@@ -27,7 +27,8 @@ export function Terminal({ ref, ready, onInput, onResize }: {
         onResize={({ nativeEvent: { cols, rows } }) => {
           if (cols > 0 && rows > 0) onResize(cols, rows);
         }} />
-      {!ready ? <ActivityIndicator color={color.orange} /> :
+      {!ready && <ActivityIndicator color={color.orange} />}
+      {ready && process.env.EXPO_OS !== 'ios' &&
         <View style={[s.row, { gap: 0 }]}>
           <IconButton name="keyboard" label={t('showKeyboard')} tint={color.orange} onPress={() => ref.current?.focus()} />
           <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}>

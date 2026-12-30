@@ -97,6 +97,7 @@ appId: com.pveclient.mobile
 - extendedWaitUntil:
     visible: "已连接"
     timeout: 15000
+- runFlow: flows/terminal-keyboard.yaml
 - tapOn: 'Ctrl\+C'
 - waitForAnimationToEnd:
     timeout: 2000

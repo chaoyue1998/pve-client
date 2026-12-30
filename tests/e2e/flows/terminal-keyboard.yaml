@@ -1,0 +1,37 @@
+appId: com.pveclient.mobile
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          when:
+            visible: "保存密码[?？]|Save Password[?]?"
+          commands:
+            - tapOn: "以后|Not Now|Later"
+      - runFlow:
+          when:
+            notVisible:
+              id: "terminal-hide-keyboard"
+          commands:
+            - tapOn: "Terminal"
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "Speed up your typing.*"
+          commands:
+            - tapOn: "Continue"
+      - assertVisible: 'Ctrl\+C'
+      - assertVisible: 'Ctrl\+D'
+      - assertVisible: "Control"
+      - assertNotVisible: "显示键盘"
+      - tapOn:
+          id: "terminal-hide-keyboard"
+      - waitForAnimationToEnd
+      - assertNotVisible: 'Ctrl\+C'
+      - assertNotVisible: 'Ctrl\+D'
+      - assertVisible: "已连接"
+      - tapOn: "Terminal"
+      - waitForAnimationToEnd
+      - assertVisible:
+          id: "terminal-hide-keyboard"
