@@ -1,5 +1,6 @@
 {
   "settings": "Settings",
+  "closeSettings": "Close settings",
   "checkForUpdates": "Check for updates",
   "checkingForUpdates": "Checking for updates…",
   "currentVersion": "Current version {{current}}",
@@ -15,7 +16,7 @@
   "starTitle": "Support PVE Client",
   "starMessage": "Your star on GitHub motivates us to keep maintaining and improving PVE Client.",
   "starLater": "Maybe later",
-  "githubStarLink": "Star on GitHub",
+  "githubRepository": "GitHub repository",
   "starOnGitHub": "Star on GitHub",
   "openGitHubFailed": "Could not open the GitHub repository. Please try again later.",
   "language": "Language",

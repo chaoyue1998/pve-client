@@ -1,8 +1,17 @@
 name: Mobile packages
+run-name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '预热 iOS 构建缓存' || github.event.head_commit.message || 'Mobile packages' }}
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
+    paths:
+      - app.json
+      - package-lock.json
+      - modules/*/ios/**
+      - modules/*/expo-module.config.json
+      - scripts/build-ipa.sh
+      - scripts/ios-cache-key.sh
   workflow_dispatch:
     inputs:
       platform:
@@ -22,10 +31,27 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      ios-key: ${{ steps.ios-cache.outputs.key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '0' || '1' }}
+      - name: Identify iOS build inputs
+        id: ios-cache
+        if: inputs.platform != 'android'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          key=$(bash scripts/ios-cache-key.sh HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&
+             git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+             [[ "$key" == "$(bash scripts/ios-cache-key.sh "$BEFORE")" ]]; then
+            echo "iOS build inputs unchanged, skipping warmup"
+            exit 0
+          fi
+          echo "key=$key" >> "$GITHUB_OUTPUT"
       - &dependencies
         name: Identify locked dependencies
         run: jq -c 'del(.version, .packages[""].version)' package-lock.json > .ci-dependencies.json
@@ -41,7 +67,7 @@ jobs:
 
   android:
     needs: check
-    if: inputs.platform != 'ios'
+    if: inputs.platform != 'ios' && (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -78,9 +104,9 @@ jobs:
 
   ios:
     needs: check
-    if: inputs.platform != 'android'
+    if: needs.check.outputs.ios-key != ''
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,16 +116,25 @@ jobs:
       - run: npm ci --prefer-offline
       - id: xcode
         run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - name: Restore iOS build cache
+        id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: |
+          path: &ios-cache-paths |
             ~/Library/Caches/ReactNative
             ~/Library/Caches/CocoaPods
             ${{ runner.temp }}/build/CompilationCache.noindex
-          key: ios-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('.ci-dependencies.json', 'scripts/build-ipa.sh') }}
+          key: ios-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ needs.check.outputs.ios-key }}
           restore-keys: ios-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-
       - run: npm run build:ipa
+      - name: Save iOS build cache on main
+        if: github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: *ios-cache-paths
+          key: ${{ steps.restore.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
         with:
           name: PVEClient-iphoneos
           path: dist/ios/PVEClient-unsigned.ipa

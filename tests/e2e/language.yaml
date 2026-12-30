@@ -18,7 +18,7 @@ appId: com.pveclient.mobile
 - assertVisible: "Settings"
 - assertVisible: "English"
 - assertNotVisible: "简体中文"
-- tapOn: "Cancel"
+- tapOn: "Close settings"
 - assertVisible: "Sign in"
 - assertNotVisible: "登录"
 - assertVisible: 'Enter a hostname or IP address with an optional port\. Only HTTPS is supported\.'
@@ -89,7 +89,7 @@ appId: com.pveclient.mobile
 - assertVisible: "设置"
 - assertVisible: "简体中文"
 - assertNotVisible: "English"
-- tapOn: "取消"
+- tapOn: "关闭设置"
 - assertVisible: "节点"
 - runFlow: flows/alpha.yaml
 - tapOn: "返回列表"
@@ -98,7 +98,7 @@ appId: com.pveclient.mobile
 - tapOn:
     id: "language-picker"
 - tapOn: "English"
-- tapOn: "Cancel"
+- tapOn: "Close settings"
 - assertVisible: "Nodes"
 - tapOn:
     id: "language"
@@ -107,7 +107,7 @@ appId: com.pveclient.mobile
 - tapOn: "System default"
 - assertVisible: "设置"
 - assertNotVisible: "English"
-- tapOn: "取消"
+- tapOn: "关闭设置"
 - assertVisible: "节点"
 - runFlow: flows/logout.yaml
 - assertVisible: "登录"

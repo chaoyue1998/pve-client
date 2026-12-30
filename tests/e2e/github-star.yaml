@@ -32,8 +32,8 @@ appId: com.pveclient.mobile
 - assertVisible: "实例"
 - assertNotVisible: "支持 PVE Client"
 - tapOn: "设置"
-- assertVisible: "GitHub 点赞"
-- tapOn: "取消"
+- assertVisible: "GitHub 仓库"
+- tapOn: "关闭设置"
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -41,4 +41,4 @@ appId: com.pveclient.mobile
     timeout: 30000
 - assertNotVisible: "支持 PVE Client"
 - tapOn: "设置"
-- assertVisible: "GitHub 点赞"
+- assertVisible: "GitHub 仓库"

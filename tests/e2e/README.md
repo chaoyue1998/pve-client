@@ -51,9 +51,9 @@ maestro --device "$DEVICE" test tests/e2e/github-star.yaml
 | 第一次稍后再说后 7 天 | 第二次提醒，选「稍后再说」 |
 | 第二次稍后再说后 29 天 | 不提醒 |
 | 第二次稍后再说后 30 天 | 第三次提醒，选「稍后再说」 |
-| 第三次稍后再说后 1 年 | 不提醒，设置页仍可点「GitHub 点赞」 |
+| 第三次稍后再说后 1 年 | 不提醒，设置页仍可点「GitHub 仓库」 |
 
-另用干净模拟器分别从弹窗点「去点赞」、从设置点「GitHub 点赞」，核对打开 [PVE Client 仓库](https://github.com/chaoyue1998/pve-client)。重启、升级和推进一年后再完成会话，都不应自动提醒。
+另用干净模拟器分别从弹窗点「去点赞」、从设置点「GitHub 仓库」，核对打开 [PVE Client 仓库](https://github.com/chaoyue1998/pve-client)。重启、升级和推进一年后再完成会话，都不应自动提醒。
 
 有可用更新时，在全新安装的英文环境中直接运行以下流程。将 VERSION 设为最新发布的版本号（不含 v），跳过更新后下次启动不应出现 GitHub 提醒。
 
