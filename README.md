@@ -1,23 +1,29 @@
-# PVE Client
+# PVE Client — Manage Proxmox VE on Android, iPhone and iPad
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文使用指南](README.zh-CN.md)
 
-Manage Proxmox VE from an Android phone or tablet, iPhone, or iPad. Check virtual machines and containers, open a console, or connect to Linux over SSH. Your device connects directly to your servers.
+PVE Client is an open-source mobile client for Proxmox Virtual Environment (PVE). It connects directly to your Proxmox VE server over your local network or VPN. No relay service is required.
 
-The app follows your system language by default. It uses Simplified Chinese for Chinese locales and English for all others. Tap the gear on the sign-in screen or above the instance list to open **Settings**. Under **Language**, choose **English**, **简体中文**, or **System default**. The app remembers your choice.
+- **Manage QEMU VMs and LXC containers.** Check CPU and memory usage, find IP addresses and start or stop instances.
+- **Open a noVNC console.** Watch a virtual machine boot or use its desktop even when the guest has no network connection.
+- **Connect over SSH.** Sign in directly or use a Proxmox node as a jump host to reach a VM on a private network.
 
-## Download and install
+## Download PVE Client for Android, iOS and iPadOS
 
 | Device | Latest version | Installation |
 | --- | --- | --- |
 | 64-bit Android 7.0 or later | [Download APK](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient.apk) | Open the APK to install it. If Android reports a signature conflict when updating, uninstall the old version first. This clears local settings. |
 | iPhone or iPad running iOS or iPadOS 16.4 or later | [Download IPA](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-unsigned.ipa) | **The IPA is unsigned.** Sign it with an Apple certificate and a provisioning profile valid for your device before installing it. |
 
-[Release notes and SHA-256 checksums](https://github.com/chaoyue1998/pve-client/releases/latest)
+See the [latest release notes and SHA-256 checksums](https://github.com/chaoyue1998/pve-client/releases/latest). This guide covers the `main` branch, so some features may be newer than the downloadable release.
+
+## Language and updates
+
+The app follows your system language by default. It uses Simplified Chinese for Chinese locales and English for all others. Tap the gear on the sign-in screen or above the instance list to open **Settings**. Under **Language**, choose **English**, **简体中文**, or **System default**. The app remembers your choice.
 
 The app checks GitHub for the latest stable release on each cold start. You can also open **Settings** and tap **Check for updates**. If an update is available, tap **Update now** to open its GitHub release page and download the file for your device. **Skip this version** stops automatic reminders for that release, but manual checks still show it.
 
-## Sign in for the first time
+## Connect to your Proxmox VE server
 
 1. Connect to your PVE network over Wi-Fi or a VPN. Enter a hostname or IP address, such as `pve.example.com:8006`. The app uses HTTPS and defaults to port `8006`.
 2. Enter your username with its authentication realm, such as `user@pam` or `user@pve`, and your password. Tap **Sign in**. Two-factor authentication and single sign-on are currently unsupported.
@@ -25,7 +31,7 @@ The app checks GitHub for the latest stable release on each cold start. You can 
 
 By default, the app remembers only server addresses, usernames, and trusted fingerprints. On a personal device, select **Stay signed in** to save your PVE password in the device’s secure storage after a successful sign-in. The app opens your instance list automatically next time. If the certificate changes or the password stops working, sign in again. **Sign out** removes the saved password. The app never saves SSH or jump host passwords.
 
-## Manage VMs and containers
+## Manage QEMU virtual machines and LXC containers
 
 Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row to see the instance’s status, node, CPU and memory usage, uptime, and IP addresses.
 
@@ -35,6 +41,8 @@ Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row
 - On **QEMU VMs**, **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE node’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that node. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
 - **Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
+## Screenshots on phones and tablets
+
 | Instance details | SSH terminal | Node |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/phone.png" alt="Instance resources, connections and power controls" width="245"> | <img src="docs/screenshots/ssh.png" alt="SSH terminal with keyboard shortcuts" width="245"> | <img src="docs/screenshots/host.png" alt="Node resources, shell and power controls" width="245"> |
@@ -43,7 +51,7 @@ On phones, sessions open full screen. On wide tablets, you can keep the instance
 
 ![Instance list and details side by side on a tablet](docs/screenshots/tablet.png)
 
-## Manage nodes
+## Manage Proxmox nodes and open a node shell
 
 Tap **Nodes** above the instance list. Expand a node to see its status, uptime, and resource usage.
 

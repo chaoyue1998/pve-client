@@ -1,23 +1,29 @@
-# PVE Client
+# PVE Client — 在 Android、iPhone 和 iPad 上管理 Proxmox VE
 
 [English](README.md) · **简体中文**
 
-在 iPhone、iPad 和 Android 手机或平板上管理 Proxmox VE。查看虚拟机和容器的运行状态，打开控制台，或通过 SSH 登录 Linux。设备直接连接你的服务器，无需部署中转服务。
+PVE Client 是一款开源的 Proxmox VE（PVE）手机客户端，适用于安卓手机和平板、iPhone 和 iPad。通过内网或 VPN 直连你的 PVE 服务器，无需部署中转服务。
 
-应用默认跟随系统语言。中文系统显示简体中文，其他语言显示英文。点登录页或实例列表顶部的齿轮图标打开**设置**。在**语言**下选择**简体中文**、**English** 或**跟随系统**。应用会记住你的选择。
+- **管理 QEMU 虚拟机和 LXC 容器**。查看 CPU 和内存占用、查询 IP 地址，远程启动或关闭实例。
+- **打开 noVNC 控制台**。即使虚拟机网络不通，也能查看开机画面、操作桌面。
+- **使用 SSH 终端**。可以直接登录，也可以用 PVE 节点作跳板机，连接内网虚拟机。
 
-## 下载与安装
+## 下载 PVE Client（Android、iOS 和 iPadOS）
 
 | 设备 | 最新版下载 | 安装方式 |
 | --- | --- | --- |
 | Android 7.0 及以上的 64 位手机、平板 | [下载 APK](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient.apk) | 打开 APK 安装。若更新时签名冲突，需先卸载旧版，卸载会清除本地设置。 |
 | iOS 或 iPadOS 16.4 及以上的 iPhone、iPad | [下载 IPA](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-unsigned.ipa) | **IPA 未签名**，安装前需要使用适用于该设备的 Apple 证书和描述文件签名。 |
 
-[查看版本说明和 SHA-256 校验值](https://github.com/chaoyue1998/pve-client/releases/latest)
+查看[最新版本说明和 SHA-256 校验值](https://github.com/chaoyue1998/pve-client/releases/latest)。本文档介绍 `main` 分支的功能，部分功能可能尚未包含在最新版安装包中。
+
+## 语言与更新
+
+应用默认跟随系统语言。中文系统显示简体中文，其他语言显示英文。点登录页或实例列表顶部的齿轮图标打开**设置**。在**语言**下选择**简体中文**、**English** 或**跟随系统**。应用会记住你的选择。
 
 每次冷启动时，应用会在后台检查 GitHub 上的最新正式版。你也可以在**设置**中点**检查更新**。发现新版后，点**去更新**打开该版本的 GitHub 发布页，下载适合你设备的安装包。点**跳过该版本**后，应用只会停止该版本的自动提醒，手动检查时仍会显示该版本。
 
-## 首次登录
+## 首次连接 Proxmox VE 服务器
 
 1. 让设备通过内网或 VPN 访问 PVE。填写域名或 IP，例如 `pve.example.com:8006`。连接使用 HTTPS，默认端口为 `8006`。
 2. 输入带认证域的用户名（如 `user@pam` 或 `user@pve`）和密码，点 **登录**。目前支持账号密码登录，暂不支持双因素认证和单点登录。
@@ -25,7 +31,7 @@
 
 应用默认只记住服务器地址、用户名和已信任的指纹。在个人设备上，可勾选 **保持登录**。登录成功后，应用会将 PVE 密码保存在本机安全存储中，下次打开时自动进入实例列表。证书变化或密码失效时需重新登录。点 **退出登录** 会清除应用保存的密码。SSH 和跳板机密码不会保存。
 
-## 管理虚拟机和容器
+## 管理 QEMU 虚拟机和 LXC 容器
 
 按名称、编号或节点搜索，或按 QEMU 虚拟机、LXC 容器筛选。点按任意一行进入详情，查看节点、状态、CPU、内存、运行时间和 IP 地址。
 
@@ -35,6 +41,8 @@
 - **QEMU 虚拟机** 的 **SSH** 可选 **直连** 或 **经 PVE 跳转**。跳转时，先填写手机能访问的节点 SSH 地址和端口（默认 `22`），再确认节点能访问的实例内网地址。分别输入两台机器的 SSH 账号和密码，首次连接时依次核对两台机器的指纹。应用会记住连接方式和地址，不保存密码。
 - **电源管理** 可启动、正常关机、重启或强制停止实例。强制停止可能导致数据丢失，需要再次确认。
 
+## 手机与平板界面截图
+
 | 实例详情 | SSH 终端 | 节点 |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/phone.png" alt="虚拟机资源、连接与电源管理" width="245"> | <img src="docs/screenshots/ssh.png" alt="SSH 终端和快捷键栏" width="245"> | <img src="docs/screenshots/host.png" alt="节点资源、Shell 和电源操作" width="245"> |
@@ -43,7 +51,7 @@
 
 ![平板上的实例列表与详情双栏视图](docs/screenshots/tablet.png)
 
-## 管理节点
+## 管理 PVE 节点与使用节点 Shell
 
 从实例列表顶部进入 **节点**，展开节点查看在线状态、运行时间和资源占用。
 
