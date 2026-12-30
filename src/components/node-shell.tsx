@@ -41,9 +41,9 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
     let active = true;
     let login = '';
     let acknowledged = 0;
-    let phase: 'auth' | 'host' | 'entering' | 'ready' = 'auth';
+    let phase: 'auth' | 'host' | 'entering' | 'container' | 'ready' = 'auth';
     let prompt = '';
-    const enter = container && `exec /usr/sbin/pct enter ${container.vmid} --keep-env 0 || exit`;
+    const enter = container && `exec /bin/sh -c 'printf "\\036"; exec /usr/sbin/pct enter ${container.vmid} --keep-env 0' || exit`;
     let keepAlive: ReturnType<typeof setInterval> | undefined;
     const openError = container ? 'containerOpen' : 'shellOpen';
     const closedError = container ? 'containerClosed' : 'shellClosed';
@@ -90,20 +90,22 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
         keepAlive = setInterval(() => write(encoder.encode('2')), 30000);
         phase = 'host';
       }
-      if (enter && phase !== 'ready') {
+      if (enter && phase === 'host') {
         prompt = (prompt + decoder.decode(toByteArray(output))).slice(-4096);
         const plain = prompt.replace(/\u001b\[[0-9;?]*[a-zA-Z]/g, '');
-        if (!plain.endsWith('# ')) return;
-        if (phase === 'host') {
-          prompt = '';
-          phase = 'entering';
-          write(inputFrame(enter + '\r'));
-          return;
-        }
-        const echo = plain.replace(/(.)\r\1/g, '$1').replace(/\r\n/g, '\n');
-        if (!echo.includes(enter + '\n')) return;
-        output = fromByteArray(encoder.encode(prompt.slice(prompt.lastIndexOf('\n') + 1)));
+        if (!prompt.includes('\x1b[?2004h') && !/[#%$>] *$/.test(plain)) return;
+        phase = 'entering';
+        write(inputFrame(enter + '\r'));
+        return;
       }
+      if (phase === 'entering') {
+        const bytes = toByteArray(output);
+        const marker = bytes.indexOf(0x1e);
+        if (marker < 0) return;
+        phase = 'container';
+        output = fromByteArray(bytes.subarray(marker + 1));
+      }
+      if (phase === 'container' && !output) return;
       if (phase !== 'ready') {
         phase = 'ready';
         clearTimeout(timeout);

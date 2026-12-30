@@ -28,15 +28,16 @@ export function lxcTerminal(socket, ticket, record) {
     const input = data[2];
     if (!entered) {
       line += input;
-      if (/^ *exec \/usr\/sbin\/pct enter 102 --keep-env 0 \|\| exit(?:\r\n?|\n)$/.test(line)) {
+      if (/^ *exec \/bin\/sh -c 'printf "\\036"; exec \/usr\/sbin\/pct enter 102 --keep-env 0' \|\| exit(?:\r\n?|\n)$/.test(line)) {
         send('\r\n\r\x1b[Kroot@lab:~# ');
         send('\r\x1b[Kroot@lab:~# ');
         record('Bravo enter');
         entered = true;
-        send(line.trimEnd() + '\r\n\x1b[?2004l\r');
+        send(line.slice(0, 23) + '\r\n' + line.slice(23).trimEnd() + '\r\n\x1b[?2004l\r');
+        send('\x1e');
         send(prompt);
         line = '';
-      } else if (line.length > 80 || /[^\x20-\x7e]/.test(line)) {
+      } else if (line.length > 128 || /[^\x20-\x7e]/.test(line)) {
         record('lab input rejected');
         socket.close(1008);
       }
