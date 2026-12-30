@@ -79,7 +79,7 @@ The app checks GitHub for the latest stable release on each cold start. You can 
 
 ## Troubleshooting
 
-- **Android reports a signature conflict during an update** — Check that the APK came from this repository’s GitHub Releases. Versions 1.4.0 and 1.5.0 used different temporary keys, so one cannot update the other. Before switching to the permanent signing key, record your connection settings and make sure you can sign in again, then uninstall the old version. **Uninstalling clears local data.** Later releases signed with the same key support in-place updates. If a conflict recurs, stop and verify the APK’s source.
+- **Android reports a signature conflict during an update** — Uninstall the previous version before installing the new APK. **This clears local settings.**
 - **No IP address detected** — Enter the address manually in SSH. For QEMU VMs, make sure the Guest Agent is enabled and running and your account can query it.
 - **SSH fails** — Check that the machines allow password authentication. Direct connections require access to the instance’s SSH port. Via PVE requires access to the PVE node’s SSH port. The node must allow SSH forwarding and be able to reach the instance. If only the PVE web interface is reachable, try **Node shell**.
 - **You can sign in but the console won’t open** — Check your console permissions. If you use a reverse proxy, make sure it supports WebSocket connections.
