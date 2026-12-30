@@ -67,24 +67,17 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          : "${KEYSTORE:?Missing ANDROID_KEYSTORE_BASE64}" "${STORE_PASS:?Missing ANDROID_KEYSTORE_PASSWORD}" "${KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}"
+          export KEY_PASS="${KEY_PASS:-$STORE_PASS}"
+          umask 077
           store="$RUNNER_TEMP/pve.keystore"
           trap 'rm -f "$store"' EXIT
-          if [[ -n "$KEYSTORE" ]]; then
-            : "${STORE_PASS:?Missing ANDROID_KEYSTORE_PASSWORD}" "${KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}"
-            export KEY_PASS="${KEY_PASS:-$STORE_PASS}"
-            printf '%s' "$KEYSTORE" | base64 --decode > "$store"
-          else
-            echo "::warning::Signing with a temporary key. Future builds will require reinstalling."
-            STORE_PASS=$(openssl rand -hex 24)
-            export STORE_PASS KEY_PASS="$STORE_PASS" KEY_ALIAS=preview
-            keytool -genkeypair -alias "$KEY_ALIAS" -dname "CN=PVE Client Preview" -keyalg RSA \
-              -keysize 3072 -validity 365 -keystore "$store" -storepass:env STORE_PASS -keypass:env KEY_PASS
-          fi
+          printf '%s' "$KEYSTORE" | base64 --decode > "$store"
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$signer" sign --ks "$store" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out PVEClient.apk \
             android/app/build/outputs/apk/release/app-release.apk
-          "$signer" verify --verbose PVEClient.apk
+          bash tests/e2e/check-apk-signature.sh PVEClient.apk "$signer"
           unzip -Z1 PVEClient.apk | grep -x 'assets/index.android.bundle'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -143,7 +136,7 @@ jobs:
           cat > notes.md <<'NOTES'
           在手机和平板上管理 Proxmox VE 虚拟机、容器和宿主机，使用内置 noVNC 控制台和 SSH 终端。
 
-          - **Android** 下载 `PVEClient.apk` 安装。如遇签名冲突，需先卸载旧版，卸载会清除本地设置。
+          - **Android** 下载 `PVEClient.apk` 安装。从 v1.4.0 或 v1.5.0 临时签名版迁移时，请先记下连接配置，确认能重新登录，再卸载旧版。**卸载会清除本地数据。** 后续使用同一正式签名的版本可直接覆盖安装。
           - **iPhone 和 iPad** 下载 `PVEClient-unsigned.ipa`。这是未签名的真机包，安装前需自行签名。
 
           ### SHA-256
