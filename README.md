@@ -32,31 +32,31 @@ Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row
 - **Enter container** appears in LXC details when you sign in as `root@pam`. It runs `pct enter` through the current PVE node session. No extra password, container IP, or SSH service is needed. If the container is stopped, confirm startup first. Exiting the container closes the session.
 - **Open console** opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
 - **Trackpad mode** is on by default each time the console connects. Slide to move the pointer, tap or double-tap to click, and hold then slide to drag. Tap with two fingers or use **Right click** to open a context menu. Slide two fingers vertically to scroll. Tap the mouse icon to switch between trackpad and direct touch.
-- **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE host’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that host. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
+- **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE node’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that node. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
 - **Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
-| Instance details | SSH terminal | Host node |
+| Instance details | SSH terminal | Node |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/phone.png" alt="Instance resources, connections and power controls" width="245"> | <img src="docs/screenshots/ssh.png" alt="SSH terminal with keyboard shortcuts" width="245"> | <img src="docs/screenshots/host.png" alt="Host resources and affected instances" width="245"> |
+| <img src="docs/screenshots/phone.png" alt="Instance resources, connections and power controls" width="245"> | <img src="docs/screenshots/ssh.png" alt="SSH terminal with keyboard shortcuts" width="245"> | <img src="docs/screenshots/host.png" alt="Node resources, shell and power controls" width="245"> |
 
 On phones, sessions open full screen. On wide tablets, you can keep the instance list beside the details or hide the sidebar during a session. Switching instances disconnects the current session.
 
 ![Instance list and details side by side on a tablet](docs/screenshots/tablet.png)
 
-## Manage host nodes
+## Manage nodes
 
-Tap **Hosts** above the instance list. Expand a node to see its status, resource usage, and active instances visible to your account.
+Tap **Nodes** above the instance list. Expand a node to see its status, uptime, and resource usage.
 
 On an online node, tap **Node shell** to open a terminal using your current PVE session. Your account needs the `Sys.Console` permission on that node. If the terminal displays a login prompt, enter your system credentials.
 
-To power down or restart a node, choose **Shut down host** or **Restart host**, review the impact, type the node name, and confirm.
+To power down or restart a node, choose **Shut down** or **Restart**, check the node name and affected instances, then tap **Confirm shutdown** or **Confirm restart**.
 
 **This affects the entire server**, including instances hidden from your account. PVE handles running instances. If the management node goes offline, the app may lose contact before it can confirm the result. On a single-node system, you’ll need another way to power the server back on.
 
 ## Troubleshooting
 
 - **No IP address detected** — Enter the address manually in SSH. For QEMU VMs, make sure the Guest Agent is enabled and running and your account can query it.
-- **SSH fails** — Check that the machines allow password authentication. Direct connections require access to the instance’s SSH port. Via PVE requires access to the PVE host’s SSH port. The host must allow SSH forwarding and be able to reach the instance. If only the PVE web interface is reachable, try **Node shell**.
+- **SSH fails** — Check that the machines allow password authentication. Direct connections require access to the instance’s SSH port. Via PVE requires access to the PVE node’s SSH port. The node must allow SSH forwarding and be able to reach the instance. If only the PVE web interface is reachable, try **Node shell**.
 - **You can sign in but the console won’t open** — Check your console permissions. If you use a reverse proxy, make sure it supports WebSocket connections.
 
 ## Build an unsigned IPA locally

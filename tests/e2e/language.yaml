@@ -52,7 +52,7 @@ appId: com.pveclient.mobile
     commands:
       - tapOn: "以后|Not Now|Later"
 - assertVisible: "Alpha"
-- assertVisible: "Hosts"
+- assertVisible: "Nodes"
 - assertNotVisible: "Sign out"
 - assertVisible: "Instances"
 - takeScreenshot: inventory-en
@@ -90,7 +90,7 @@ appId: com.pveclient.mobile
 - assertVisible: "简体中文"
 - assertNotVisible: "English"
 - tapOn: "取消"
-- assertVisible: "宿主机"
+- assertVisible: "节点"
 - runFlow: flows/alpha.yaml
 - tapOn: "返回列表"
 - tapOn:
@@ -99,7 +99,7 @@ appId: com.pveclient.mobile
     id: "language-picker"
 - tapOn: "English"
 - tapOn: "Cancel"
-- assertVisible: "Hosts"
+- assertVisible: "Nodes"
 - tapOn:
     id: "language"
 - tapOn:
@@ -108,6 +108,6 @@ appId: com.pveclient.mobile
 - assertVisible: "设置"
 - assertNotVisible: "English"
 - tapOn: "取消"
-- assertVisible: "宿主机"
+- assertVisible: "节点"
 - runFlow: flows/logout.yaml
 - assertVisible: "登录"

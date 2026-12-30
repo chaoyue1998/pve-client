@@ -1,19 +1,11 @@
 appId: com.pveclient.mobile
 ---
-- assertVisible:
+- assertVisible: "受影响的可见实例（2）"
+- assertNotVisible: ".*中断当前连接.*"
+- assertNotVisible: ".*其他方式开机.*"
+- assertVisible: 'Alpha \(101\)、Offline \(104\) · 未知'
+- assertNotVisible: ".*运行中.*"
+- assertNotVisible: ".*Bravo.*"
+- assertNotVisible:
     id: "host-confirm"
-- assertVisible:
-    text: "继续"
-    enabled: false
-- tapOn:
-    id: "host-confirm"
-- inputText: "spare"
-- assertVisible:
-    text: "继续"
-    enabled: false
-- eraseText
-- inputText: "lab"
-- assertVisible:
-    text: "继续"
-    enabled: true
-- tapOn: "继续"
+- assertNotVisible: "继续"

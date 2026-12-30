@@ -57,7 +57,7 @@ appId: com.pveclient.mobile
 - takeScreenshot: jump-terminal
 - tapOn: "断开连接"
 - tapOn: "返回列表"
-- tapOn: "宿主机"
+- tapOn: "节点"
 - tapOn: "spare"
 - assertNotVisible: "节点 Shell"
 - tapOn: "lab"
@@ -68,5 +68,5 @@ appId: com.pveclient.mobile
 - tapOn: 'Ctrl\+C'
 - takeScreenshot: node-shell
 - tapOn: "断开连接"
-- assertVisible: "宿主机"
+- assertVisible: "节点"
 - assertVisible: "节点 Shell"

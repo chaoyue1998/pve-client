@@ -2,43 +2,53 @@ appId: com.pveclient.mobile
 ---
 - runFlow: flows/login.yaml
 - assertVisible: '.*127\.0\.0\.1:18443.*'
-- tapOn: "宿主机"
+- tapOn: "节点"
 - assertVisible: "lab"
 - assertVisible: "spare"
-- assertNotVisible: "重启宿主机"
-- assertNotVisible: "关闭宿主机"
+- assertNotVisible: "重启"
+- assertNotVisible: "关机"
 - tapOn: "lab"
-- assertVisible: ".*Alpha.*"
-- assertVisible: "重启宿主机"
-- assertVisible: "关闭宿主机"
+- assertNotVisible: "运行中及其他未停止的实例"
+- assertNotVisible: "操作将影响.*"
+- assertNotVisible: ".*Alpha.*"
+- assertVisible: "节点 Shell"
+- assertVisible: "重启"
+- assertVisible: "关机"
 - takeScreenshot: host-lab
 
-- tapOn: "重启宿主机"
+- tapOn: "重启"
+- assertVisible: "重启节点 lab？"
 - runFlow: flows/host-confirm.yaml
-- assertVisible: "确认重启宿主机"
+- assertVisible: "确认重启"
 - takeScreenshot: host-reboot-warning
 - tapOn: "取消"
 - assertNotVisible: "重启请求已提交"
-- assertVisible: ".*Alpha.*"
-- tapOn: "重启宿主机"
+- assertNotVisible: ".*Alpha.*"
+- assertVisible: "节点 Shell"
+- tapOn: "重启"
+- assertVisible: "重启节点 lab？"
 - runFlow: flows/host-confirm.yaml
-- tapOn: "确认重启宿主机"
+- tapOn: "确认重启"
 - assertVisible: "重启请求已提交"
-- assertNotVisible: "关闭宿主机"
+- assertNotVisible: "关机"
 - takeScreenshot: host-reboot-submitted
 
 - tapOn: "lab"
-- assertVisible: ".*Alpha.*"
-- tapOn: "关闭宿主机"
+- assertNotVisible: ".*Alpha.*"
+- assertVisible: "节点 Shell"
+- tapOn: "关机"
+- assertVisible: "关闭节点 lab？"
 - runFlow: flows/host-confirm.yaml
-- assertVisible: "确认关闭宿主机"
+- assertVisible: "确认关机"
 - takeScreenshot: host-shutdown-warning
 - tapOn: "取消"
 - assertNotVisible: "关机请求已提交"
-- assertVisible: ".*Alpha.*"
-- tapOn: "关闭宿主机"
+- assertNotVisible: ".*Alpha.*"
+- assertVisible: "节点 Shell"
+- tapOn: "关机"
+- assertVisible: "关闭节点 lab？"
 - runFlow: flows/host-confirm.yaml
-- tapOn: "确认关闭宿主机"
+- tapOn: "确认关机"
 - assertVisible: "关机请求已提交"
-- assertNotVisible: "重启宿主机"
+- assertNotVisible: "重启"
 - takeScreenshot: host-shutdown-submitted
