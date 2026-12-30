@@ -1,29 +1,33 @@
-# PVE Client — Manage Proxmox VE on Android, iPhone and iPad
+# PVE Client — Proxmox VE app for Android and iOS
 
-**English** · [简体中文使用指南](README.zh-CN.md)
+**English** · [简体中文使用指南](README.zh-CN.md) · [Download](#download-pve-client) · [Screenshots](#screenshots) · [First sign-in](#first-sign-in)
 
-PVE Client is an open-source mobile client for Proxmox Virtual Environment (PVE). It connects directly to your Proxmox VE server over your local network or VPN. No relay service is required.
+Check resource usage, restart a QEMU virtual machine or open an LXC terminal from your phone or tablet. PVE Client connects directly to Proxmox Virtual Environment (PVE) over your local network or VPN. There’s no relay server to install.
 
-- **Manage QEMU VMs and LXC containers.** Check CPU and memory usage, find IP addresses and start or stop instances.
-- **Open a noVNC console.** Watch a virtual machine boot or use its desktop even when the guest has no network connection.
-- **Connect over SSH.** Sign in directly or use a Proxmox node as a jump host to reach a VM on a private network.
+- **VM lost its network connection?** [Open the noVNC console](#novnc-console) through the Proxmox host to check the boot screen or fix the guest’s network settings.
+- **VM on a private subnet?** [Use the PVE node as an SSH jump host](#ssh-via-pve) when only the node can reach the VM.
+- **LXC container has no IP address?** Sign in as `root@pam` to [open a container shell](#lxc-shell) without installing an SSH server in the container.
 
-## Download PVE Client for Android, iOS and iPadOS
+## Download PVE Client
 
-| Device | Latest version | Installation |
-| --- | --- | --- |
-| 64-bit Android 7.0 or later | [Download APK](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient.apk) | Open the APK to install it. If Android reports a signature conflict when updating, uninstall the old version first. This clears local settings. |
-| iPhone or iPad running iOS or iPadOS 16.4 or later | [Download IPA](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-unsigned.ipa) | **The IPA is unsigned.** Sign it with an Apple certificate and a provisioning profile valid for your device before installing it. |
+| Download | Installation |
+| --- | --- |
+| [Android APK](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient.apk) | Open the APK on a 64-bit phone or tablet running Android 7.0 or later. |
+| [Unsigned IPA for iPhone and iPad](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-unsigned.ipa) | Requires iOS or iPadOS 16.4 or later. **Sign the IPA before installing it** with an Apple certificate and a provisioning profile valid for your device. |
 
-See the [latest release notes and SHA-256 checksums](https://github.com/chaoyue1998/pve-client/releases/latest). This guide covers the `main` branch, so some features may be newer than the downloadable release.
+See the [release notes and SHA-256 checksums](https://github.com/chaoyue1998/pve-client/releases/latest). This guide covers `main`. If you installed v1.3.0, follow the [v1.3.0 guide](https://github.com/chaoyue1998/pve-client/blob/v1.3.0/README.md) for the exact button names.
 
-## Language and updates
+## Screenshots
 
-The app follows your system language by default. It uses Simplified Chinese for Chinese locales and English for all others. Tap the gear on the sign-in screen or above the instance list to open **Settings**. Under **Language**, choose **English**, **简体中文**, or **System default**. The app remembers your choice.
+| Instance details | SSH terminal | Node |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/phone.png" alt="Android VM details with CPU, memory, IP address, console and SSH controls" width="245"> | <img src="docs/screenshots/ssh.png" alt="Android SSH terminal with Ctrl+C, Ctrl+D and Esc shortcuts" width="245"> | <img src="docs/screenshots/host.png" alt="Proxmox node status, shell and power controls on iPhone" width="245"> |
 
-The app checks GitHub for the latest stable release on each cold start. You can also open **Settings** and tap **Check for updates**. If an update is available, tap **Update now** to open its GitHub release page and download the file for your device. **Skip this version** stops automatic reminders for that release, but manual checks still show it.
+On phones, sessions open full screen. On wide tablets, you can keep the instance list beside the details or hide the sidebar during a session. Switching instances disconnects the current session.
 
-## Connect to your Proxmox VE server
+![Proxmox VM list and resource details side by side on iPad](docs/screenshots/tablet.png)
+
+## First sign-in
 
 1. Connect to your PVE network over Wi-Fi or a VPN. Enter a hostname or IP address, such as `pve.example.com:8006`. The app uses HTTPS and defaults to port `8006`.
 2. Enter your username with its authentication realm, such as `user@pam` or `user@pve`, and your password. Tap **Sign in**. Two-factor authentication and single sign-on are currently unsupported.
@@ -35,21 +39,27 @@ By default, the app remembers only server addresses, usernames, and trusted fing
 
 Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row to see the instance’s status, node, CPU and memory usage, uptime, and IP addresses.
 
-- **LXC containers** support **Direct** SSH with the container’s Linux username and password. When signed in to PVE as `root@pam`, you can also use **One-tap login**. It runs `pct enter` through the current PVE node session. No extra password, container IP, or SSH service is needed. If the container is stopped, confirm startup first. Exiting the container closes the session.
-- On **QEMU VMs**, **Open console** opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
-- **Trackpad mode** is on by default each time the console connects. Slide to move the pointer, tap or double-tap to click, and hold then slide to drag. Tap with two fingers or use **Right click** to open a context menu. Slide two fingers vertically to scroll. Tap the mouse icon to switch between trackpad and direct touch.
-- On **QEMU VMs**, **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE node’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that node. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
-- **Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
+**Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
-## Screenshots on phones and tablets
+### noVNC console
 
-| Instance details | SSH terminal | Node |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/phone.png" alt="Instance resources, connections and power controls" width="245"> | <img src="docs/screenshots/ssh.png" alt="SSH terminal with keyboard shortcuts" width="245"> | <img src="docs/screenshots/host.png" alt="Node resources, shell and power controls" width="245"> |
+Open a QEMU VM and tap **Open console**. The built-in noVNC viewer displays the VM screen through Proxmox without connecting to the guest IP. If the VM is stopped, confirm startup to connect automatically.
 
-On phones, sessions open full screen. On wide tablets, you can keep the instance list beside the details or hide the sidebar during a session. Switching instances disconnects the current session.
+**Trackpad mode** is on by default each time the console connects. Slide to move the pointer, tap or double-tap to click, and hold then slide to drag. Tap with two fingers or use **Right click** to open a context menu. Slide two fingers vertically to scroll. Tap the mouse icon to switch between trackpad and direct touch.
 
-![Instance list and details side by side on a tablet](docs/screenshots/tablet.png)
+### SSH via PVE
+
+Choose **SSH → Direct** when your device can reach the VM’s SSH port. If only the node can reach it, choose **SSH → Via PVE**.
+
+1. Enter the PVE node address reachable from your device and its SSH port (default `22`).
+2. Enter the VM’s private address as reachable from that node. The node must allow SSH forwarding.
+3. Enter SSH credentials for each machine and verify both fingerprints on first use. The app remembers the connection method and addresses without saving passwords.
+
+### LXC shell
+
+Sign in to PVE as `root@pam`, open the LXC container and tap **One-tap login** (**Enter container** in v1.3.0). The app runs `pct enter` on the node through your PVE session. No container password, IP address or SSH server is needed. Confirm startup if the container is stopped. Exiting the container closes the session.
+
+If the container runs an SSH server, you can also tap **Direct** and use the container’s Linux username and password.
 
 ## Manage Proxmox nodes and open a node shell
 
@@ -61,8 +71,15 @@ To power down or restart a node, choose **Shut down** or **Restart**, check the 
 
 **This affects the entire server**, including instances hidden from your account. PVE handles running instances. If the management node goes offline, the app may lose contact before it can confirm the result. On a single-node system, you’ll need another way to power the server back on.
 
+## Language and updates
+
+The app follows your system language by default. It uses Simplified Chinese for Chinese locales and English for all others. Tap the gear on the sign-in screen or above the instance list to open **Settings**. Under **Language**, choose **English**, **简体中文**, or **System default**. The app remembers your choice.
+
+The app checks GitHub for the latest stable release on each cold start. You can also open **Settings** and tap **Check for updates**. If an update is available, tap **Update now** to open its GitHub release page and download the file for your device. **Skip this version** stops automatic reminders for that release, but manual checks still show it.
+
 ## Troubleshooting
 
+- **Android reports a signature conflict during an update** — Uninstall the previous version before installing the new APK. **This clears local settings.**
 - **No IP address detected** — Enter the address manually in SSH. For QEMU VMs, make sure the Guest Agent is enabled and running and your account can query it.
 - **SSH fails** — Check that the machines allow password authentication. Direct connections require access to the instance’s SSH port. Via PVE requires access to the PVE node’s SSH port. The node must allow SSH forwarding and be able to reach the instance. If only the PVE web interface is reachable, try **Node shell**.
 - **You can sign in but the console won’t open** — Check your console permissions. If you use a reverse proxy, make sure it supports WebSocket connections.
