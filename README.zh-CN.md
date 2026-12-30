@@ -19,9 +19,9 @@
 
 ## 界面截图
 
-| 实例详情 | SSH 终端 | 节点 |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/phone.png" alt="安卓手机上的虚拟机 CPU、内存、IP 地址、控制台和 SSH 入口" width="245"> | <img src="docs/screenshots/ssh.png" alt="安卓 SSH 终端底部的 Ctrl+C、Ctrl+D 和 Esc 快捷键" width="245"> | <img src="docs/screenshots/host.png" alt="iPhone 上的 PVE 节点状态、节点 Shell 和电源操作" width="245"> |
+| 实例详情 | 节点 |
+| :---: | :---: |
+| <img src="docs/screenshots/phone.png" alt="安卓手机上的虚拟机 CPU、内存、IP 地址、控制台和 SSH 入口" width="245"> | <img src="docs/screenshots/host.png" alt="iPhone 上的 PVE 节点状态、节点 Shell 和电源操作" width="245"> |
 
 手机连接后全屏显示。平板宽屏可同时查看实例列表和详情，也可收起侧栏扩大操作区域。切换实例会断开当前连接。
 

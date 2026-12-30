@@ -255,7 +255,7 @@ function SshTerminal({ connection, onConnected, end }: {
     };
   }, [connection, end, onConnected]);
 
-  function send(bytes: string | Uint8Array) {
+  function send(bytes: Uint8Array) {
     try { shell.current?.write(bytes); }
     catch { end('terminalWrite'); }
   }

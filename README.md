@@ -19,9 +19,9 @@ See the [release notes and SHA-256 checksums](https://github.com/chaoyue1998/pve
 
 ## Screenshots
 
-| Instance details | SSH terminal | Node |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/phone.png" alt="Android VM details with CPU, memory, IP address, console and SSH controls" width="245"> | <img src="docs/screenshots/ssh.png" alt="Android SSH terminal with Ctrl+C, Ctrl+D and Esc shortcuts" width="245"> | <img src="docs/screenshots/host.png" alt="Proxmox node status, shell and power controls on iPhone" width="245"> |
+| Instance details | Node |
+| :---: | :---: |
+| <img src="docs/screenshots/phone.png" alt="Android VM details with CPU, memory, IP address, console and SSH controls" width="245"> | <img src="docs/screenshots/host.png" alt="Proxmox node status, shell and power controls on iPhone" width="245"> |
 
 On phones, sessions open full screen. On wide tablets, you can keep the instance list beside the details or hide the sidebar during a session. Switching instances disconnects the current session.
 
