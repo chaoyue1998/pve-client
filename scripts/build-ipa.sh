@@ -12,6 +12,7 @@ npx expo prebuild --platform ios --no-install
 derived="${RUNNER_TEMP:-$PWD/ios/build}/build"
 xcodebuild -workspace ios/PVEClient.xcworkspace -scheme PVEClient -configuration Release \
   -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath "$derived" \
+  COMPILATION_CACHE_ENABLE_CACHING=YES \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 
 app="$derived/Build/Products/Release-iphoneos/PVEClient.app"

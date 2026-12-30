@@ -26,11 +26,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &dependencies
+        name: Identify locked dependencies
+        run: jq -c 'del(.version, .packages[""].version)' package-lock.json > .ci-dependencies.json
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+          cache-dependency-path: .ci-dependencies.json
+      - run: npm ci --prefer-offline
       - run: npx expo lint
       - run: npx tsc --noEmit
 
@@ -43,18 +48,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
+      - *dependencies
+      - *node
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
       - name: Install native build tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.1.12297006' 'cmake;3.22.1'
-      - run: npm ci
+      - run: npm ci --prefer-offline
       - name: Build standalone APK
         run: bash scripts/build-apk.sh build
       - run: bash tests/e2e/check-apk-signing-errors.sh
@@ -81,11 +85,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - *dependencies
+      - *node
+      - run: npm ci --prefer-offline
+      - id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+          path: |
+            ~/Library/Caches/ReactNative
+            ~/Library/Caches/CocoaPods
+            ${{ runner.temp }}/build/CompilationCache.noindex
+          key: ios-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('.ci-dependencies.json', 'patches/**', 'scripts/build-ipa.sh') }}
+          restore-keys: ios-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-
       - run: npm run build:ipa
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

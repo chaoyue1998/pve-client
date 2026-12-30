@@ -11,7 +11,7 @@ case "${1:-all}" in
   all|build)
     export EXPO_NO_DOTENV=1
     npx expo prebuild --platform android --no-install
-    (cd android && ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2)
+    (cd android && ./gradlew :app:assembleRelease --build-cache --no-daemon --no-parallel --max-workers=2)
     if [[ "${1:-all}" == build ]]; then exit 0; fi
     ;;
   sign) ;;
