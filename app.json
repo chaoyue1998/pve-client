@@ -2,7 +2,7 @@
   "expo": {
     "name": "PVE Client",
     "slug": "pve_client",
-    "version": "1.5.2",
+    "version": "1.5.3",
     "orientation": "default",
     "icon": "./assets/pve.png",
     "scheme": "pveclient",
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.pveclient.mobile",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/pve-foreground.png"
