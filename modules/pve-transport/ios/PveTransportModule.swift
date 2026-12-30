@@ -102,6 +102,8 @@ private final class TransportDelegate: NSObject, URLSessionWebSocketDelegate, @u
 
 public final class PveTransportModule: Module {
   private var sockets: [String: (session: URLSession, task: URLSessionWebSocketTask)] = [:]
+  private var heartbeats: [String: DispatchSourceTimer] = [:]
+  private var probes: [String: DispatchWorkItem] = [:]
   private var requests = Set<URLSession>()
   @MainActor private var shellTask = UIBackgroundTaskIdentifier.invalid
 
@@ -110,11 +112,21 @@ public final class PveTransportModule: Module {
     Events("socket")
 
     OnAppEntersBackground {
-      transportQueue.async { self.updateShellTask() }
+      transportQueue.async {
+        for id in self.heartbeats.keys {
+          self.probes.removeValue(forKey: id)?.cancel()
+          self.heartbeat(id)
+        }
+      }
     }
 
     OnAppEntersForeground {
-      DispatchQueue.main.async { self.endShellTask() }
+      transportQueue.async {
+        self.updateShellTask()
+        for id in self.heartbeats.keys {
+          self.heartbeat(id, verify: true)
+        }
+      }
     }
 
     AsyncFunction("fingerprint") { (origin: String, promise: Promise) in
@@ -144,8 +156,22 @@ public final class PveTransportModule: Module {
         self.sendEvent("socket", ["id": id, "type": type, "data": data])
       }
       self.sockets[id] = (session, task)
-      self.updateShellTask()
+      if id.hasPrefix("shell-") { self.updateShellTask() }
       task.resume()
+      promise.resolve()
+    }.runOnQueue(transportQueue)
+
+    AsyncFunction("keepShellAlive") { [self] (id: String, promise: Promise) in
+      guard id.hasPrefix("shell-"), self.sockets[id] != nil else {
+        return promise.reject("ERR_CONSOLE_DISCONNECTED", "WebSocket disconnected")
+      }
+      if self.heartbeats[id] == nil {
+        let timer = DispatchSource.makeTimerSource(queue: transportQueue)
+        timer.schedule(deadline: .now() + 30, repeating: 30)
+        timer.setEventHandler { [weak self] in self?.heartbeat(id) }
+        self.heartbeats[id] = timer
+        timer.activate()
+      }
       promise.resolve()
     }.runOnQueue(transportQueue)
 
@@ -200,10 +226,33 @@ public final class PveTransportModule: Module {
     }.resume()
   }
 
+  private func heartbeat(_ id: String, verify: Bool = false) {
+    guard let task = sockets[id]?.task else { return }
+    let fail: @Sendable () -> Void = { [weak self, weak task] in
+      guard let self, let task, self.sockets[id]?.task === task else { return }
+      self.close(id)
+      self.sendEvent("socket", ["id": id, "type": "error"])
+    }
+    task.send(.data(Data("2".utf8))) { error in
+      if error != nil { transportQueue.async(execute: fail) }
+    }
+    guard verify else { return }
+    let timeout = DispatchWorkItem(block: fail)
+    probes.updateValue(timeout, forKey: id)?.cancel()
+    transportQueue.asyncAfter(deadline: .now() + 10, execute: timeout)
+    task.sendPing { [weak self] error in
+      transportQueue.async { [weak self] in
+        guard let self, self.probes[id] === timeout else { return }
+        self.probes.removeValue(forKey: id)?.cancel()
+        if error != nil { fail() }
+      }
+    }
+  }
+
   private func updateShellTask() {
     let hasShell = sockets.keys.contains { $0.hasPrefix("shell-") }
     DispatchQueue.main.async { [self] in
-      guard hasShell, UIApplication.shared.applicationState == .background else {
+      guard hasShell else {
         endShellTask()
         return
       }
@@ -222,7 +271,9 @@ public final class PveTransportModule: Module {
 
   private func close(_ id: String) {
     guard let socket = sockets.removeValue(forKey: id) else { return }
-    updateShellTask()
+    heartbeats.removeValue(forKey: id)?.cancel()
+    probes.removeValue(forKey: id)?.cancel()
+    if id.hasPrefix("shell-") { updateShellTask() }
     socket.task.cancel(with: .goingAway, reason: nil)
     socket.session.invalidateAndCancel()
   }

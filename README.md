@@ -36,6 +36,8 @@ Two-factor authentication and single sign-on are unsupported. **Stay signed in**
 | Open an LXC shell | Open the container and tap **One-tap login**. If it’s stopped, confirm startup to connect. |
 | Open a node shell | Under **Nodes**, expand an online node and tap **Node shell**. This requires `Sys.Console` permission. |
 
+**Resume an LXC shell after locking your screen.** On nodes with `dtach`, each one-tap login opens a private session. Keep the terminal page open so the app can try to reattach when you return. Output produced while disconnected is lost. Exiting the shell or closing the page while connected ends the session. Once the node detects a detach, it cleans up the session after about 15 minutes without a client. If the OS terminates the app or the node lacks `dtach`, open a new shell.
+
 **See what’s running before you shut down or restart a node.** The app lists affected instances visible to your account. If the list or their status changes before you confirm, the app stops the operation.
 
 Node shutdowns and restarts affect the entire server, including instances hidden from your account. Force-stopping an instance can cause data loss.

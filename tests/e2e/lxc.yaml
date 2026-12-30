@@ -48,6 +48,7 @@ appId: com.pveclient.mobile
     id: "password"
 - assertNotVisible:
     id: "ssh-password"
+- runFlow: flows/ctrl-c.yaml
 - runFlow: flows/shell-background.yaml
 - runFlow: flows/ctrl-c.yaml
 - waitForAnimationToEnd
@@ -55,6 +56,7 @@ appId: com.pveclient.mobile
 - tapOn: "Control"
 - inputText: "d"
 - assertVisible: "容器终端已断开。"
+- assertVisible: "重新连接"
 - assertNotVisible: "已连接"
 - takeScreenshot: lxc-exit
 - tapOn: "断开连接"

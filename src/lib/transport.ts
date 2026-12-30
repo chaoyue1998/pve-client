@@ -7,6 +7,7 @@ interface Transport extends EventEmitter<{ socket: (frame: Frame) => void }> {
   request(url: string, pin: string, headers: Record<string, string>, body: string | null):
     Promise<{ status: number; body: string }>;
   open(id: string, url: string, pin: string, cookie: string): Promise<void>;
+  keepShellAlive(id: string): Promise<void>;
   send(id: string, data: string): Promise<void>;
   close(id: string): Promise<void>;
 }

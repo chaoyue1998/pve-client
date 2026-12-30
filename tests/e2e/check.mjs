@@ -5,12 +5,18 @@ https.get('https://127.0.0.1:18443/events', { rejectUnauthorized: false }, res =
   let body = '';
   res.on('data', chunk => { body += chunk; });
   res.on('end', () => {
-    if (process.argv[2] === 'lxc') {
+    const reconnect = process.argv[2] === 'lxc-reconnect';
+    if (process.argv[2] === 'lxc' || reconnect) {
       const events = JSON.parse(body).data;
       deepStrictEqual(events.slice(0, 4), ['login', 'Bravo start', 'lab termproxy', 'lab shell']);
       deepStrictEqual(events.slice(4, 6).sort(), ['Bravo enter', 'lab resize']);
-      deepStrictEqual(events.slice(6), ['Bravo Ctrl+C', 'Bravo exit', 'lab closed']);
-      console.log('One PVE login, Bravo start, container input and node shell exit verified.');
+      deepStrictEqual(events[6], 'Bravo Ctrl+C');
+      if (reconnect) {
+        deepStrictEqual(events.slice(7, 11), ['lab dropped', 'lab closed', 'lab termproxy', 'lab shell']);
+        deepStrictEqual(events.slice(11, 13).sort(), ['Bravo attach', 'lab resize']);
+      }
+      deepStrictEqual(events.slice(reconnect ? 13 : 7), ['Bravo Ctrl+C', 'Bravo exit', 'lab closed']);
+      console.log(reconnect ? 'Bravo resumed on the original socket and exited.' : 'Bravo stayed connected and exited.');
       return;
     }
     if (process.argv[2] === 'hosts') {

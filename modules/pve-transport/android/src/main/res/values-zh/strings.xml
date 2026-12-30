@@ -1,0 +1,4 @@
+<resources>
+  <string name="pve_shell_channel">终端会话</string>
+  <string name="pve_shell_active">终端已连接</string>
+</resources>

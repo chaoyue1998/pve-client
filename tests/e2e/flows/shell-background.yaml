@@ -1,17 +1,13 @@
 appId: com.pveclient.mobile
 ---
-- runFlow:
-    when:
-      platform: iOS
+- pressKey: Home
+- evalScript: ${output.resumeAt = Date.now() + 8000}
+- repeat:
+    while:
+      true: ${Date.now() < output.resumeAt}
     commands:
-      - pressKey: Home
-      - evalScript: ${output.resumeAt = Date.now() + 8000}
-      - repeat:
-          while:
-            true: ${Date.now() < output.resumeAt}
-          commands:
-            - waitForAnimationToEnd
-      - launchApp:
-          stopApp: false
-      - assertVisible: "已连接"
-      - assertNotVisible: "重新连接"
+      - waitForAnimationToEnd
+- launchApp:
+    stopApp: false
+- assertVisible: "已连接"
+- assertNotVisible: "重新连接"

@@ -1,11 +1,13 @@
 import type { TerminalViewRef } from '@leonsilicon/expo-libghostty';
 import { fromByteArray, toByteArray } from 'base64-js';
+import { uuid } from 'expo';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Text, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { lxcCommand } from '@/lib/lxc-shell';
 import { Expired, type Guest, message, type Problem, problemOf, titleOf } from '@/lib/pve';
 import { transport } from '@/lib/transport';
 import { useConnectionStatus, type WorkspaceState } from '@/lib/workspace';
@@ -14,6 +16,8 @@ import { color, IconButton, Primary, styles as s } from './ui';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const dtachClear = encoder.encode('\x1b[H\x1b[J');
+const dtachExit = '\x1eEXIT\x1e';
 let nextShell = 0;
 
 function inputFrame(data: string | Uint8Array) {
@@ -30,9 +34,11 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
 }) {
   const { t } = useTranslation();
   const [attempt, retry] = useState(0);
+  const [screen, resetScreen] = useState(0);
   const [error, setError] = useState<Problem>();
   const [ready, setReady] = useConnectionStatus();
   const terminal = useRef<TerminalViewRef>(null);
+  const session = useRef<string | null>(null);
   const size = useRef({ cols: 80, rows: 24 });
   const send = useRef<(data: Uint8Array) => void>(() => {});
 
@@ -41,20 +47,29 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
     let active = true;
     let login = '';
     let acknowledged = 0;
-    let phase: 'auth' | 'host' | 'entering' | 'container' | 'ready' = 'auth';
+    let phase: 'auth' | 'host' | 'entering' | 'attaching' | 'container' | 'ready' = 'auth';
     let prompt = '';
-    const enter = container && `exec /bin/sh -c 'printf "\\036"; exec /usr/sbin/pct enter ${container.vmid} --keep-env 0' || exit`;
-    let keepAlive: ReturnType<typeof setInterval> | undefined;
+    let cleared = 0;
+    let tail = '';
+    let pending = false;
+    let attachedAt = 0;
+    const resume = session.current !== null;
+    const token = session.current ?? (container ? uuid.v4().toLowerCase() : null);
+    const enter = container && token && lxcCommand(container.vmid, token, resume);
     const openError = container ? 'containerOpen' : 'shellOpen';
     const closedError = container ? 'containerClosed' : 'shellClosed';
     const timeout = setTimeout(() => end(openError), 30000);
 
-    function close() {
+    function close(disconnect = false) {
       active = false;
       clearTimeout(timeout);
-      clearInterval(keepAlive);
       sub.remove();
-      void transport.close(id);
+      if (disconnect && session.current && phase === 'ready') {
+        void transport.send(id, fromByteArray(inputFrame('\x1f'))).catch(() => {});
+        setTimeout(() => void transport.close(id), 1000);
+      } else {
+        void transport.close(id);
+      }
     }
 
     function end(reason: Problem) {
@@ -64,10 +79,30 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
       setError(reason);
     }
 
-    function write(data: Uint8Array) {
-      if (active) void transport.send(id, fromByteArray(data)).catch(() => end(closedError));
+    function reconnect() {
+      if (pending && AppState.currentState === 'active') {
+        pending = false;
+        retry(value => value + 1);
+      }
     }
 
+    function disconnected() {
+      if (!active) return;
+      if (phase !== 'ready') return end(openError);
+      if (!session.current || (resume && Date.now() - attachedAt < 5000 && AppState.currentState === 'active')) {
+        return end(closedError);
+      }
+      close();
+      setReady(false);
+      pending = true;
+      reconnect();
+    }
+
+    function write(data: Uint8Array) {
+      if (active) void transport.send(id, fromByteArray(data)).catch(disconnected);
+    }
+
+    const appState = AppState.addEventListener('change', reconnect);
     const sub = transport.addListener('socket', frame => {
       if (!active || frame.id !== id) return;
       if (frame.type === 'open') {
@@ -75,7 +110,7 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
         login = '';
         return;
       }
-      if (frame.type !== 'data' || !frame.data) return end(phase === 'ready' ? closedError : openError);
+      if (frame.type !== 'data' || !frame.data) return disconnected();
       let output = frame.data;
       if (phase === 'auth') {
         const data = toByteArray(output);
@@ -87,7 +122,7 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
         output = fromByteArray(data.subarray(length));
         const { cols, rows } = size.current;
         write(encoder.encode(`1:${cols}:${rows}:`));
-        keepAlive = setInterval(() => write(encoder.encode('2')), 30000);
+        void transport.keepShellAlive(id).catch(disconnected);
         phase = 'host';
       }
       if (enter && phase === 'host') {
@@ -100,16 +135,39 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
       }
       if (phase === 'entering') {
         const bytes = toByteArray(output);
-        const marker = bytes.indexOf(0x1e);
+        const marker = bytes.findIndex(value => value >= 0x1c && value <= 0x1e);
         if (marker < 0) return;
-        phase = 'container';
+        if (bytes[marker] === 0x1c) {
+          session.current = null;
+          return end('containerExpired');
+        }
+        phase = bytes[marker] === 0x1d ? 'attaching' : 'container';
         output = fromByteArray(bytes.subarray(marker + 1));
       }
-      if (phase === 'container' && !output) return;
+      if (phase === 'attaching') {
+        const bytes = toByteArray(output);
+        let offset = 0;
+        while (offset < bytes.length && cleared < dtachClear.length) {
+          if (bytes[offset++] !== dtachClear[cleared++]) return end(openError);
+        }
+        if (cleared < dtachClear.length) return;
+        session.current = token;
+        attachedAt = Date.now();
+        phase = 'container';
+        output = fromByteArray(bytes.subarray(offset));
+      }
+      if (phase === 'container' && !resume && !output) return;
       if (phase !== 'ready') {
         phase = 'ready';
         clearTimeout(timeout);
         setReady(true);
+      }
+      if (session.current && output) {
+        tail = (tail + decoder.decode(toByteArray(output.slice(-12)))).slice(-dtachExit.length);
+        if (tail === dtachExit) {
+          session.current = null;
+          return end(closedError);
+        }
       }
       if (output) void terminal.current?.write(output).catch(() => end('terminalOutput'));
     });
@@ -127,7 +185,10 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
         end(reason === 'forbidden' || reason === 'shellOpen' ? openError : reason);
       }
     });
-    return () => { if (active) close(); };
+    return () => {
+      appState.remove();
+      if (active) close(true);
+    };
   }, [client, node, container, logout, attempt, setReady]);
 
   return (
@@ -140,15 +201,23 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
           </Text>
           {ready && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>{t('connected')}</Text>}
         </View>
-        {error != null ? <View style={s.center}>
+        <View style={{ flex: 1, display: error == null ? 'flex' : 'none' }}>
+          <Terminal key={screen} ref={terminal} ready={ready} onInput={data => send.current(inputFrame(data))} onResize={(cols, rows) => {
+            size.current = { cols, rows };
+            send.current(encoder.encode(`1:${cols}:${rows}:`));
+          }} />
+        </View>
+        {error != null && <View style={s.center}>
           <Text accessibilityRole="alert" style={s.warning}>{message(t, error)}</Text>
           <View style={{ width: 180 }}>
-            <Primary label={t('reconnect')} onPress={() => { setError(undefined); retry(attempt + 1); }} />
+            <Primary label={t(error === 'containerExpired' ? 'newShell' : 'reconnect')}
+              onPress={() => {
+                if (!session.current) resetScreen(attempt + 1);
+                setError(undefined);
+                retry(attempt + 1);
+              }} />
           </View>
-        </View> : <Terminal ref={terminal} ready={ready} onInput={data => send.current(inputFrame(data))} onResize={(cols, rows) => {
-          size.current = { cols, rows };
-          send.current(encoder.encode(`1:${cols}:${rows}:`));
-        }} />}
+        </View>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

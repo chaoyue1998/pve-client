@@ -1,5 +1,11 @@
 package expo.modules.pvetransport
 
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
@@ -15,6 +21,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import okio.ByteString.Companion.decodeBase64
+import okio.ByteString.Companion.encodeUtf8
 import okio.ByteString.Companion.toByteString
 import java.io.IOException
 import java.security.cert.Certificate
@@ -45,6 +52,24 @@ private class LeafTrust(val expected: String?) : X509TrustManager {
 
 class PveTransportModule : Module() {
   private val sockets = mutableMapOf<String, WebSocket>()
+  private val shells = mutableSetOf<WebSocket>()
+  private val handler = Handler(Looper.getMainLooper())
+  private var serviceContext: Context? = null
+  private var wakeLock: PowerManager.WakeLock? = null
+  private val heartbeat = object : Runnable {
+    private val packet = "2".encodeUtf8()
+
+    override fun run() {
+      synchronized(sockets) {
+        if (shells.isEmpty()) return
+        for (socket in shells) {
+          if (!socket.send(packet)) socket.cancel()
+        }
+        handler.postDelayed(this, 30000)
+      }
+    }
+  }
+
   private val base = OkHttpClient.Builder()
     .connectTimeout(10, TimeUnit.SECONDS)
     .callTimeout(20, TimeUnit.SECONDS)
@@ -53,6 +78,35 @@ class PveTransportModule : Module() {
     .followSslRedirects(false)
     .retryOnConnectionFailure(false)
     .build()
+
+  private fun startShellService() {
+    if (shells.isEmpty() || serviceContext != null) return
+    val context = appContext.reactContext?.applicationContext ?: return
+    try {
+      ContextCompat.startForegroundService(context, Intent(context, ShellService::class.java))
+      serviceContext = context
+    } catch (_: IllegalStateException) {
+      return
+    } catch (_: SecurityException) {
+      return
+    }
+  }
+
+  private fun releaseWakeLock() {
+    wakeLock?.release()
+    wakeLock = null
+  }
+
+  private fun removeSocket(id: String): WebSocket? {
+    val socket = sockets.remove(id) ?: return null
+    if (shells.remove(socket) && shells.isEmpty()) {
+      handler.removeCallbacks(heartbeat)
+      releaseWakeLock()
+      serviceContext?.let { it.stopService(Intent(it, ShellService::class.java)) }
+      serviceContext = null
+    }
+    return socket
+  }
 
   private fun client(trust: LeafTrust): OkHttpClient {
     val tls = SSLContext.getInstance("TLS")
@@ -69,6 +123,23 @@ class PveTransportModule : Module() {
     Name("PveTransport")
     Events("socket")
 
+    OnActivityEntersBackground {
+      synchronized(sockets) {
+        val power = serviceContext?.getSystemService(PowerManager::class.java)
+        if (power != null && wakeLock == null) {
+          wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PVEClient:Shell").apply {
+            setReferenceCounted(false)
+            acquire(TimeUnit.MINUTES.toMillis(15))
+          }
+        }
+      }
+    }
+    OnActivityEntersForeground {
+      synchronized(sockets) {
+        releaseWakeLock()
+        startShellService()
+      }
+    }
     AsyncFunction("fingerprint") { origin: String, promise: Promise ->
       http(origin, null, emptyMap(), null, promise)
     }
@@ -80,10 +151,21 @@ class PveTransportModule : Module() {
         header("Cookie", cookie)
         header("Sec-WebSocket-Protocol", "binary")
       }
-      val transport = client(LeafTrust(pin))
+      val transport = client(LeafTrust(pin)).newBuilder().apply {
+        if (id.startsWith("shell-")) pingInterval(15, TimeUnit.SECONDS)
+      }.build()
       synchronized(sockets) {
-        sockets.remove(id)?.cancel()
+        removeSocket(id)?.cancel()
         sockets[id] = transport.newWebSocket(request, ConsoleListener(id))
+      }
+    }
+    AsyncFunction("keepShellAlive") { id: String ->
+      synchronized(sockets) {
+        val socket = sockets[id] ?: throw CodedException("ERR_CONSOLE_DISCONNECTED", "WebSocket disconnected", null)
+        if (shells.add(socket) && shells.size == 1) {
+          handler.postDelayed(heartbeat, 30000)
+          startShellService()
+        }
       }
     }
     AsyncFunction("send") { id: String, data: String ->
@@ -93,12 +175,11 @@ class PveTransportModule : Module() {
       }
     }
     AsyncFunction("close") { id: String ->
-      synchronized(sockets) { sockets.remove(id) }?.cancel()
+      synchronized(sockets) { removeSocket(id) }?.cancel()
     }
     OnDestroy {
       synchronized(sockets) {
-        sockets.values.forEach { it.cancel() }
-        sockets.clear()
+        sockets.keys.toList().forEach { removeSocket(it)?.cancel() }
       }
       base.dispatcher.cancelAll()
     }
@@ -148,7 +229,7 @@ class PveTransportModule : Module() {
     private fun emit(socket: WebSocket, type: String, data: String? = null) {
       synchronized(sockets) {
         if (sockets[id] !== socket) return
-        if (type == "close" || type == "error") sockets.remove(id)
+        if (type == "close" || type == "error") removeSocket(id)
         sendEvent("socket", mapOf("id" to id, "type" to type, "data" to data))
       }
     }

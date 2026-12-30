@@ -11,9 +11,11 @@ import { nodeTerminal, startJumpHost } from './connections.mjs';
 import { lxcTerminal } from './lxc.mjs';
 
 const connections = process.argv[2] === 'connections';
-const lxc = process.argv[2] === 'lxc';
+const reconnect = process.argv[2] === 'lxc-reconnect';
+const lxc = process.argv[2] === 'lxc' || reconnect;
 const username = lxc ? 'root@pam' : 'demo@pve';
-const shellTicket = 'PVEVNC:lab:ab::cd+/=';
+let shellTicket = connections ? 'PVEVNC:lab:ab::cd+/=' : null;
+let shellNumber = 0;
 
 const dir = mkdtempSync(join(tmpdir(), 'pve-test-'));
 let tls;
@@ -85,6 +87,7 @@ const api = createServer(tls, async (req, res) => {
       record('lab termproxy');
       if (url.search || (raw && raw !== 'cmd=login')) return reply(null, 400);
       if (machines.find(vm => vm.vmid === 102).status !== 'running') return reply(null, 409);
+      shellTicket = `PVEVNC:lab:${++shellNumber}::cd+/=`;
     }
     return reply({ user: username, port: 5902, ticket: shellTicket });
   }
@@ -141,12 +144,17 @@ const api = createServer(tls, async (req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 api.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'https://localhost');
-  if ((connections || lxc) && url.pathname === '/api2/json/nodes/lab/vncwebsocket' && auth(req)
+  if (shellTicket && url.pathname === '/api2/json/nodes/lab/vncwebsocket' && auth(req)
       && url.searchParams.get('port') === '5902' && url.searchParams.get('vncticket') === shellTicket
       && req.headers['sec-websocket-protocol'] === 'binary') {
-    const terminal = lxc ? lxcTerminal : nodeTerminal;
-    return wss.handleUpgrade(req, socket, head, ws => terminal(ws, shellTicket, record));
+    const currentTicket = shellTicket;
+    if (lxc) shellTicket = null;
+    return wss.handleUpgrade(req, socket, head, ws => {
+      if (lxc) lxcTerminal(ws, currentTicket, record, reconnect);
+      else nodeTerminal(ws, currentTicket, record);
+    });
   }
+  if (lxc && url.pathname === '/api2/json/nodes/lab/vncwebsocket') record('lab socket rejected');
   const vm = machines.find(vm => url.pathname === '/api2/json/nodes/lab/' + vm.id + '/vncwebsocket');
   if (vm?.status !== 'running' || !auth(req) || url.searchParams.get('port') !== '5901'
       || url.searchParams.get('vncticket') !== vnc || req.headers['sec-websocket-protocol'] !== 'binary') return socket.destroy();

@@ -120,7 +120,7 @@ adb -s "$DEVICE" reverse --remove tcp:12223
 
 Android 和 iOS 均需启用软键盘。点按 SSH、节点 Shell 或 LXC 终端时，键盘上方应只显示 Ghostty 原生快捷栏。点按 ⌃（Control）再输入 c 或 d，分别发送 Ctrl+C 或 Ctrl+D。
 
-iOS 上，节点 Shell 和下方的 LXC 流程都会在连接后回到主屏幕 8 秒，再返回原终端。核对返回后仍显示“已连接”，Ctrl+C 有回显，服务端记录只有一次 Shell 登录。真机复测时不要挂载调试器，模拟器可能在进程挂起后仍保留连接。
+Android 和 iOS 的节点 Shell 流程都会在连接后回到主屏幕 8 秒，再返回原终端。核对返回后仍显示“已连接”，Ctrl+C 有回显，服务端记录只有一次 Shell 登录。真机复测时不要挂载调试器，模拟器可能在进程挂起后仍保留连接。
 
 ## 通过节点 Shell 进入 LXC 容器
 
@@ -137,7 +137,17 @@ maestro --device "$DEVICE" test tests/e2e/lxc.yaml
 node tests/e2e/check.mjs lxc
 ```
 
-Alpha 不应显示“一键登录”。Bravo 只显示“一键登录”和“直连”，取消启动后仍应停止。确认启动后应直接进入容器，无需再输密码。核对 lxc-terminal 截图中有 `Ctrl+C OK` 和 `root@bravo:~#`。按 Ctrl+D 后，lxc-exit 截图应提示“容器终端已断开。”，不能退回节点提示符。点“断开连接”应回到运行中的 Bravo 详情。点“直连”应直接显示 SSH 登录表单和 192.0.2.102，不显示跳板选项。检查脚本核对仅登录和启动各一次、节点 Shell 收到进入 102 的命令、容器收到控制键，最后关闭节点连接。
+Alpha 不应显示“一键登录”。Bravo 只显示“一键登录”和“直连”，取消启动后仍应停止。确认启动后应直接进入容器，无需再输密码。Android 和 iOS 都会在回到主屏幕 8 秒前后各发送一次 Ctrl+C。核对 lxc-terminal 截图中有 `Ctrl+C OK` 和 `root@bravo:~#`。按 Ctrl+D 后，lxc-exit 截图应提示“容器终端已断开。”，不能退回节点提示符。点“断开连接”应回到运行中的 Bravo 详情。点“直连”应直接显示 SSH 登录表单和 192.0.2.102，不显示跳板选项。检查脚本核对仅登录和启动各一次、节点 Shell 只建立一次连接、容器收到控制键，最后关闭节点连接。
+
+再用干净模拟器和新的替身服务运行断线场景。启动服务后，在另一终端执行后两步。
+
+```sh
+node tests/e2e/pve.mjs lxc-reconnect
+maestro --device "$DEVICE" test tests/e2e/lxc.yaml
+node tests/e2e/check.mjs lxc-reconnect
+```
+
+替身在首次收到 Ctrl+C 后延迟 3 秒强制中断 WebSocket。回到前台后应自动恢复，第二次 Ctrl+C 仍有回显。检查脚本要求使用新票据重新打开节点 Shell，且只允许挂回同一条私有 dtach 套接字，不能再次执行 `pct enter`。Ctrl+D 退出后不得重连。
 
 ## PVE 节点
 
