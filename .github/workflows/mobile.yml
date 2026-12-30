@@ -127,6 +127,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Download and verify packages
         run: |
           set -euo pipefail
@@ -147,6 +150,8 @@ jobs:
 
           NOTES
           sha256sum PVEClient.apk PVEClient-unsigned.ipa | sed 's/^/    /' >> notes.md
+          printf '\n[对应源码 / Source code](%s/%s/archive/%s.zip) · GPL-3.0-only · See `LICENSE` and `THIRD_PARTY_NOTICES.md` in Assets.\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
             --title "PVE Client $GITHUB_REF_NAME" --notes-file notes.md \
-            PVEClient.apk PVEClient-unsigned.ipa
+            PVEClient.apk PVEClient-unsigned.ipa LICENSE THIRD_PARTY_NOTICES.md

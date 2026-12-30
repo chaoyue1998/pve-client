@@ -83,3 +83,7 @@
 - **没有自动获取 IP** 时，可在 SSH 页面手动填写。QEMU 虚拟机需启用并运行 Guest Agent，账号也要有查询权限。
 - **SSH 连接失败** 时，确认目标允许密码登录。直连需要手机能访问实例的 SSH 端口。跳转需要手机能访问节点的 SSH 端口，节点允许 SSH 端口转发且能访问实例。仅能访问 PVE 网页端口时，仍可尝试 **节点 Shell**。
 - **能登录但打不开控制台** 时，请确认账号有控制台权限。如果使用反向代理，还需允许 WebSocket 连接。
+
+## 许可证
+
+PVE Client 采用 [GNU 通用公共许可证第 3 版](LICENSE)（仅限第 3 版，`GPL-3.0-only`）。[v1.4.0](https://github.com/chaoyue1998/pve-client/blob/v1.4.0/LICENSE) 及更早发布的版本仍适用原 MIT 许可。Expo 和其他依赖的许可见[第三方声明](THIRD_PARTY_NOTICES.md)。

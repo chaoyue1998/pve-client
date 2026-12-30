@@ -83,3 +83,7 @@ The app checks GitHub for the latest stable release on each cold start. You can 
 - **No IP address detected** — Enter the address manually in SSH. For QEMU VMs, make sure the Guest Agent is enabled and running and your account can query it.
 - **SSH fails** — Check that the machines allow password authentication. Direct connections require access to the instance’s SSH port. Via PVE requires access to the PVE node’s SSH port. The node must allow SSH forwarding and be able to reach the instance. If only the PVE web interface is reachable, try **Node shell**.
 - **You can sign in but the console won’t open** — Check your console permissions. If you use a reverse proxy, make sure it supports WebSocket connections.
+
+## License
+
+PVE Client is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Releases through [v1.4.0](https://github.com/chaoyue1998/pve-client/blob/v1.4.0/LICENSE) retain their original MIT terms. For Expo and other dependencies, see [third-party notices](THIRD_PARTY_NOTICES.md).
