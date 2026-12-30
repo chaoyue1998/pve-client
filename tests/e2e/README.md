@@ -76,6 +76,8 @@ adb -s "$DEVICE" reverse --remove tcp:12223
 
 跳板替身仅将测试地址 192.0.2.101:22 转到本机 SSH 替身。核对 jump-terminal 与 node-shell 截图分别显示 Ghostty SSH ready 和 Node shell ready，且都有 Ctrl+C OK。离线节点不显示 Shell 入口。检查脚本还会验证跳板和节点终端已断开。
 
+iOS 上，节点 Shell 和下方的 LXC 流程都会在连接后回到主屏幕 8 秒，再返回原终端。核对返回后仍显示“已连接”，Ctrl+C 有回显，服务端记录只有一次 Shell 登录。真机复测时不要挂载调试器，模拟器可能在进程挂起后仍保留连接。
+
 ## 通过节点 Shell 进入 LXC 容器
 
 在中文系统的干净手机上使用专用替身，Android 只需转发 18443 端口。停止原服务后运行下列命令，保留该终端。

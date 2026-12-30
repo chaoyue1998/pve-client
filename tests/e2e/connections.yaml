@@ -64,6 +64,7 @@ appId: com.pveclient.mobile
 - tapOn: "节点 Shell"
 - assertVisible: "已连接"
 - assertNotVisible: "SSH 登录"
+- runFlow: flows/shell-background.yaml
 - tapOn: 'Ctrl\+C'
 - takeScreenshot: node-shell
 - tapOn: "断开连接"

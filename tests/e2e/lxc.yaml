@@ -50,6 +50,7 @@ appId: com.pveclient.mobile
     id: "password"
 - assertNotVisible:
     id: "ssh-password"
+- runFlow: flows/shell-background.yaml
 - tapOn: 'Ctrl\+C'
 - waitForAnimationToEnd
 - takeScreenshot: lxc-terminal

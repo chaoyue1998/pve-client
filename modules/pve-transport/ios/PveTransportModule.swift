@@ -1,6 +1,7 @@
 import CryptoKit
 import ExpoModulesCore
 import Foundation
+import UIKit
 
 private let transportQueue = DispatchQueue(label: "pve.transport")
 private let callbacks: OperationQueue = {
@@ -102,10 +103,19 @@ private final class TransportDelegate: NSObject, URLSessionWebSocketDelegate, @u
 public final class PveTransportModule: Module {
   private var sockets: [String: (session: URLSession, task: URLSessionWebSocketTask)] = [:]
   private var requests = Set<URLSession>()
+  @MainActor private var shellTask = UIBackgroundTaskIdentifier.invalid
 
   public func definition() -> ModuleDefinition {
     Name("PveTransport")
     Events("socket")
+
+    OnAppEntersBackground {
+      transportQueue.async { self.updateShellTask() }
+    }
+
+    OnAppEntersForeground {
+      DispatchQueue.main.async { self.endShellTask() }
+    }
 
     AsyncFunction("fingerprint") { (origin: String, promise: Promise) in
       self.http(origin, pin: nil, headers: [:], body: nil, promise: promise)
@@ -134,6 +144,7 @@ public final class PveTransportModule: Module {
         self.sendEvent("socket", ["id": id, "type": type, "data": data])
       }
       self.sockets[id] = (session, task)
+      self.updateShellTask()
       task.resume()
       promise.resolve()
     }.runOnQueue(transportQueue)
@@ -189,8 +200,29 @@ public final class PveTransportModule: Module {
     }.resume()
   }
 
+  private func updateShellTask() {
+    let hasShell = sockets.keys.contains { $0.hasPrefix("shell-") }
+    DispatchQueue.main.async { [self] in
+      guard hasShell, UIApplication.shared.applicationState == .background else {
+        endShellTask()
+        return
+      }
+      guard shellTask == .invalid else { return }
+      shellTask = UIApplication.shared.beginBackgroundTask(withName: "PVE Shell") { [weak self] in
+        self?.endShellTask()
+      }
+    }
+  }
+
+  @MainActor private func endShellTask() {
+    guard shellTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(shellTask)
+    shellTask = .invalid
+  }
+
   private func close(_ id: String) {
     guard let socket = sockets.removeValue(forKey: id) else { return }
+    updateShellTask()
     socket.task.cancel(with: .goingAway, reason: nil)
     socket.session.invalidateAndCancel()
   }
