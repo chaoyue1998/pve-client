@@ -18,6 +18,8 @@ export function GuestDetails({ vm, workspace: w, back }: {
   const running = statusOf(vm) === 'running';
   const stopped = statusOf(vm) === 'stopped';
   const disabled = Boolean(busy) || (!running && !stopped);
+  const canEnter = client.canEnter(vm);
+  const consoleTint = canEnter ? color.text : color.bg;
   const actions = running ? (['shutdown', 'reboot', 'stop'] as const) : stopped ? (['start'] as const) : [];
 
   useFocusEffect(useCallback(() => {
@@ -77,14 +79,19 @@ export function GuestDetails({ vm, workspace: w, back }: {
               ips.length ? ips.join('\n') : t('noIp')}</Text>
           </View>
         </View>
-        <View style={[s.row, { marginTop: 6 }]}>
+        {canEnter && <Pressable accessibilityRole="button" accessibilityLabel={t('enterContainer')} disabled={disabled}
+          onPress={() => run('enter')} style={({ pressed }) => [d.connect, { marginTop: 6 }, (pressed || disabled) && s.dim]}>
+          <Icon name="terminal" tint={color.bg} />
+          <Text style={[s.name, { color: color.bg }]}>{t('enterContainer')}</Text>
+        </Pressable>}
+        <View style={[s.row, !canEnter && { marginTop: 6 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('openConsole')} disabled={disabled}
-            onPress={() => run('console')} style={({ pressed }) => [d.connect, (pressed || disabled) && s.dim]}>
-            <Icon name="qemu" tint={color.bg} />
-            <Text style={[s.name, { color: color.bg, flexShrink: 1, textAlign: 'center' }]}>{t('openConsole')}</Text>
+            onPress={() => run('console')} style={({ pressed }) => [d.connect, canEnter ? d.secondary : { flex: 1.7 }, (pressed || disabled) && s.dim]}>
+            <Icon name="qemu" tint={consoleTint} />
+            <Text style={[s.name, { color: consoleTint, flexShrink: 1, textAlign: 'center' }]}>{t('openConsole')}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="SSH" disabled={disabled}
-            onPress={() => run('ssh')} style={({ pressed }) => [d.ssh, (pressed || disabled) && s.dim]}>
+            onPress={() => run('ssh')} style={({ pressed }) => [d.connect, d.secondary, (pressed || disabled) && s.dim]}>
             <Icon name="terminal" tint={color.text} />
             <Text style={s.name}>SSH</Text>
           </Pressable>
@@ -112,10 +119,9 @@ const d = StyleSheet.create({
   card: { borderRadius: 16, backgroundColor: color.surface, padding: 16 },
   icon: { backgroundColor: color.raised, width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   value: { flex: 1, color: color.text, fontSize: 15, lineHeight: 21, textAlign: 'right' },
-  connect: { flex: 1.7, minHeight: 54, backgroundColor: color.orange, borderRadius: 14,
+  connect: { minHeight: 54, backgroundColor: color.orange, borderRadius: 14,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  ssh: { flex: 1, minHeight: 54, borderRadius: 14, backgroundColor: color.raised,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  secondary: { flex: 1, backgroundColor: color.raised },
   action: { flex: 1, minHeight: 76, backgroundColor: color.surface, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center', gap: 7 },
 });

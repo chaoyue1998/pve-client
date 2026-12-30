@@ -6,7 +6,7 @@ import { AppError, Expired, type Guest, message, type Problem, problemOf, Pve, s
 import { confirmAction, forgetPassword } from './trust';
 
 export type Target = { vm: Guest; mode: 'console' | 'ssh' };
-type Task = Action | Target['mode'];
+type Task = Action | Target['mode'] | 'enter';
 
 function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
   const { t } = useTranslation();
@@ -17,7 +17,7 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
   const [operation, setOperation] = useState<{ name: string; task: Task | 'starting' }>();
   const busy = !operation ? '' : operation.task === 'starting' ? t('starting', { name: operation.name })
     : operation.name + ' · ' + t(`actions.${operation.task}`);
-  const [target, setTarget] = useState<Target | { mode: 'shell'; node: string }>();
+  const [target, setTarget] = useState<Target | { mode: 'shell'; node: string; container?: Guest }>();
   const [selectedId, select] = useState<number>();
   const selected = guests.find(vm => vm.vmid === selectedId);
   const pending = useRef<AbortController | null>(null);
@@ -96,7 +96,8 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
       update(item);
       const status = statusOf(item);
       if (status !== 'running' && status !== 'stopped') throw new AppError('unsupported');
-      if (task === 'console' || task === 'ssh') {
+      if (task === 'console' || task === 'ssh' || task === 'enter') {
+        if (task === 'enter' && !client.canEnter(item)) throw new AppError('forbidden');
         if (status === 'stopped') {
           if (!await confirmAction(t('question', { action: t('actions.start'), name }),
             t('startConnectHint'), t('startConnect')) || signal.aborted) return;
@@ -105,7 +106,9 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
           if (signal.aborted) return;
           update(item);
         }
-        const next = { vm: item, mode: task };
+        const next = task === 'enter'
+          ? { mode: 'shell' as const, node: item.node, container: item }
+          : { vm: item, mode: task };
         setTarget(next);
         return next;
       }

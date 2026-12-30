@@ -1,0 +1,74 @@
+appId: com.pveclient.mobile
+---
+# Only the loopback fixture in lxc mode accepts this test account.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "server"
+    timeout: 30000
+- tapOn:
+    id: "server"
+- inputText: "127.0.0.1:18443"
+- tapOn:
+    id: "username"
+- inputText: "root@pam"
+- pressKey: enter
+- inputText: "demo"
+- scrollUntilVisible:
+    element: "登录"
+- tapOn: "登录"
+- tapOn: "信任并登录"
+- runFlow:
+    when:
+      visible: "保存密码[?？]|Save Password[?]?"
+    commands:
+      - tapOn: "以后|Not Now|Later"
+- assertVisible: '.*127\.0\.0\.1:18443.*'
+- runFlow: flows/alpha.yaml
+- assertNotVisible: "进入容器"
+- tapOn: "返回列表"
+- runFlow: flows/bravo.yaml
+- scrollUntilVisible:
+    element: "SSH"
+- scrollUntilVisible:
+    element: "进入容器"
+- tapOn: "进入容器"
+- assertVisible: "启动并连接"
+- tapOn: "取消"
+- assertNotVisible: "启动并连接"
+- scrollUntilVisible:
+    element: "已停止"
+    direction: UP
+- scrollUntilVisible:
+    element: "进入容器"
+- tapOn: "进入容器"
+- tapOn: "启动并连接"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- assertNotVisible: "SSH 登录"
+- assertNotVisible:
+    id: "password"
+- assertNotVisible:
+    id: "ssh-password"
+- tapOn: 'Ctrl\+C'
+- waitForAnimationToEnd
+- takeScreenshot: lxc-terminal
+- runFlow:
+    when:
+      notVisible: 'Ctrl\+D'
+    commands:
+      - swipe:
+          from:
+            text: 'Ctrl\+C'
+          direction: LEFT
+- tapOn: 'Ctrl\+D'
+- assertVisible: "容器终端已断开。"
+- assertNotVisible: "已连接"
+- takeScreenshot: lxc-exit
+- tapOn: "断开连接"
+- assertVisible: "实例详情"
+- assertVisible: "运行中"
+- assertVisible: '.*192\.0\.2\.102.*'
+- scrollUntilVisible:
+    element: "进入容器"

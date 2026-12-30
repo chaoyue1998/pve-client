@@ -70,6 +70,7 @@
   "loading": "正在获取…",
   "noIp": "未获取，可在 SSH 中手填",
   "openConsole": "连接控制台",
+  "enterContainer": "进入容器",
   "stoppedHint": "实例已停止，选择连接后将先询问是否启动。",
   "power": "电源管理",
   "unsupported": "当前状态不支持操作，请刷新详情。",
@@ -79,6 +80,7 @@
     "reboot": "重启",
     "stop": "强制停止",
     "console": "正在连接控制台",
+    "enter": "正在进入容器",
     "ssh": "正在读取状态"
   },
   "confirmAction": {
@@ -197,6 +199,8 @@
     "jumpDisconnected": "跳板机连接已断开。",
     "shellOpen": "无法打开节点 Shell，请检查节点状态和 Sys.Console 权限。",
     "shellClosed": "节点 Shell 已断开。",
+    "containerOpen": "无法进入容器，请检查容器状态和宿主机 Shell 权限。",
+    "containerClosed": "容器终端已断开。",
     "sshInput": "请检查主机地址、端口、用户名和密码。",
     "sshDisconnected": "SSH 连接已断开。",
     "sshAuth": "SSH 认证失败，请核对 Linux 用户名和密码。",

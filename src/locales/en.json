@@ -70,6 +70,7 @@
   "loading": "Loading…",
   "noIp": "Unavailable. Enter manually in SSH.",
   "openConsole": "Open console",
+  "enterContainer": "Enter container",
   "stoppedHint": "This instance is stopped. You’ll be asked to start it before connecting.",
   "power": "Power",
   "unsupported": "Actions are unavailable in this state. Refresh the details.",
@@ -79,6 +80,7 @@
     "reboot": "Restart",
     "stop": "Force stop",
     "console": "Connecting to console",
+    "enter": "Opening container shell",
     "ssh": "Checking status"
   },
   "confirmAction": {
@@ -197,6 +199,8 @@
     "jumpDisconnected": "The jump host disconnected.",
     "shellOpen": "Could not open the node shell. Check the node status and Sys.Console permission.",
     "shellClosed": "The node shell disconnected.",
+    "containerOpen": "Could not enter the container. Check its status and your node shell permissions.",
+    "containerClosed": "The container shell disconnected.",
     "sshInput": "Check the host address, port, username and password.",
     "sshDisconnected": "SSH disconnected.",
     "sshAuth": "SSH authentication failed. Check your Linux username and password.",

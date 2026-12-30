@@ -9,8 +9,11 @@ import ssh2 from 'ssh2';
 import { WebSocketServer } from 'ws';
 import { display } from './rfb.mjs';
 import { nodeTerminal, startJumpHost } from './connections.mjs';
+import { lxcTerminal } from './lxc.mjs';
 
 const connections = process.argv[2] === 'connections';
+const lxc = process.argv[2] === 'lxc';
+const username = lxc ? 'root@pam' : 'demo@pve';
 const shellTicket = 'PVEVNC:lab:ab::cd+/=';
 
 const dir = mkdtempSync(join(tmpdir(), 'pve-test-'));
@@ -22,9 +25,9 @@ try {
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
-const ticket = 'PVE:demo@pve:ab::abc+/=';
+const ticket = `PVE:${username}:ab::abc+/=`;
 const csrf = 'abc123:def+/=';
-const vnc = 'PVEVNC:demo@pve:cd::abc+/=';
+const vnc = `PVEVNC:${username}:cd::abc+/=`;
 const lab = {
   id: 'node/lab', node: 'lab', type: 'node', status: 'online',
   cpu: 0.375, maxcpu: 8, mem: 8 * 2 ** 30, maxmem: 32 * 2 ** 30, uptime: 273600,
@@ -72,14 +75,19 @@ const api = createServer(tls, async (req, res) => {
   if (path === '/events') return reply(events);
   if (path === '/api2/json/access/ticket' && req.method === 'POST') {
     record('login');
-    if (form.get('username') !== 'demo@pve' || form.get('password') !== 'demo') return reply(null, 401);
-    return reply({ username: 'demo@pve', ticket, CSRFPreventionToken: csrf });
+    if (form.get('username') !== username || form.get('password') !== 'demo') return reply(null, 401);
+    return reply({ username, ticket, CSRFPreventionToken: csrf });
   }
   if (!auth(req)) return reply(null, 401);
   if (req.method === 'POST' && req.headers.csrfpreventiontoken !== csrf) return reply(null, 403);
   if (path === '/api2/json/nodes' && req.method === 'GET') return reply([lab, spare]);
-  if (connections && path === '/api2/json/nodes/lab/termproxy' && req.method === 'POST') {
-    return reply({ user: 'demo@pve', port: 5902, ticket: shellTicket });
+  if ((connections || lxc) && path === '/api2/json/nodes/lab/termproxy' && req.method === 'POST') {
+    if (lxc) {
+      record('lab termproxy');
+      if (url.search || (raw && raw !== 'cmd=login')) return reply(null, 400);
+      if (machines.find(vm => vm.vmid === 102).status !== 'running') return reply(null, 409);
+    }
+    return reply({ user: username, port: 5902, ticket: shellTicket });
   }
   if (hostAction) {
     if (path !== '/api2/json/nodes/lab/status' || lab.status !== 'online') return reply(null, 409);
@@ -120,12 +128,12 @@ const api = createServer(tls, async (req, res) => {
       if (vm.type === 'lxc' && method === 'interfaces') return reply([{ name: 'eth0', inet: '192.0.2.102/24' }]);
     }
     if (req.method === 'POST' && method === 'vncproxy' && vm.status === 'running' && form.get('websocket') === '1') {
-      return reply({ port: '5901', ticket: vnc, user: 'demo@pve' });
+      return reply({ port: '5901', ticket: vnc, user: username });
     }
     if (req.method === 'POST' && /^status\/(start|shutdown|reboot|stop)$/.test(method)) {
       const action = method.slice(7);
       record(vm.name + ' ' + action);
-      const id = 'UPID:lab:12345678:12345678:12345678:' + action + ':' + vm.vmid + ':demo@pve:';
+      const id = 'UPID:lab:12345678:12345678:12345678:' + action + ':' + vm.vmid + ':' + username + ':';
       tasks.set('/api2/json/nodes/lab/tasks/' + id + '/status', { vm, action, finish: Date.now() + 600 });
       return reply(id);
     }
@@ -135,10 +143,11 @@ const api = createServer(tls, async (req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 api.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'https://localhost');
-  if (connections && url.pathname === '/api2/json/nodes/lab/vncwebsocket' && auth(req)
+  if ((connections || lxc) && url.pathname === '/api2/json/nodes/lab/vncwebsocket' && auth(req)
       && url.searchParams.get('port') === '5902' && url.searchParams.get('vncticket') === shellTicket
       && req.headers['sec-websocket-protocol'] === 'binary') {
-    return wss.handleUpgrade(req, socket, head, ws => nodeTerminal(ws, shellTicket, record));
+    const terminal = lxc ? lxcTerminal : nodeTerminal;
+    return wss.handleUpgrade(req, socket, head, ws => terminal(ws, shellTicket, record));
   }
   const vm = machines.find(vm => url.pathname === '/api2/json/nodes/lab/' + vm.id + '/vncwebsocket');
   if (vm?.status !== 'running' || !auth(req) || url.searchParams.get('port') !== '5901'
@@ -176,5 +185,5 @@ const ssh = new ssh2.Server({ hostKeys: [hostKey] }, client => {
     });
   });
 });
-ssh.listen(12222, '127.0.0.1', () => console.log('SSH 127.0.0.1:12222 SHA256:' + fingerprint));
+if (!lxc) ssh.listen(12222, '127.0.0.1', () => console.log('SSH 127.0.0.1:12222 SHA256:' + fingerprint));
 if (connections) startJumpHost(record);

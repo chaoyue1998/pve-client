@@ -204,9 +204,16 @@ export class Pve {
     return { ...proxy, password: proxy.password || proxy.ticket };
   }
 
-  async nodeShell(node: string) {
+  canEnter(vm: Guest) {
+    // PVE only opens an authenticated node login shell for root@pam.
+    return this.username === 'root@pam' && vm.type === 'lxc' && Number.isSafeInteger(vm.vmid) && vm.vmid >= 100;
+  }
+
+  async nodeShell(node: string, container?: Guest) {
+    if (container && (!this.canEnter(container) || container.node !== node)) throw new AppError('forbidden');
     const proxy = await this.proxy('/nodes/' + enc(node), 'termproxy');
     if (!proxy.user) throw new AppError('shellOpen');
+    if (container && proxy.user !== this.username) throw new AppError('forbidden');
     return { url: proxy.url, cookie: proxy.cookie, login: proxy.user + ':' + proxy.ticket + '\n' };
   }
 

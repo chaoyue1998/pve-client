@@ -76,6 +76,23 @@ adb -s "$DEVICE" reverse --remove tcp:12223
 
 跳板替身仅将测试地址 192.0.2.101:22 转到本机 SSH 替身。核对 jump-terminal 与 node-shell 截图分别显示 Ghostty SSH ready 和 Node shell ready，且都有 Ctrl+C OK。离线节点不显示 Shell 入口。检查脚本还会验证跳板和节点终端已断开。
 
+## 通过节点 Shell 进入 LXC 容器
+
+在中文系统的干净手机上使用专用替身，Android 只需转发 18443 端口。停止原服务后运行下列命令，保留该终端。
+
+```sh
+node tests/e2e/pve.mjs lxc
+```
+
+另开终端执行以下两步。测试账号 `root@pam` 和密码 `demo` 仅用于本机替身，替身不会执行真实命令。
+
+```sh
+maestro --device "$DEVICE" test tests/e2e/lxc.yaml
+node tests/e2e/check.mjs lxc
+```
+
+Alpha 不应显示“进入容器”。Bravo 保留控制台和 SSH，取消启动后仍应停止。确认启动后应直接进入容器，无需再输密码。核对 lxc-terminal 截图中有 `Ctrl+C OK` 和 `root@bravo:~#`。按 Ctrl+D 后，lxc-exit 截图应提示“容器终端已断开。”，不能退回宿主机提示符。点“断开连接”应回到运行中的 Bravo 详情。检查脚本核对仅登录和启动各一次、节点 Shell 收到进入 102 的命令、容器收到控制键，最后关闭节点连接。
+
 ## 物理宿主机
 
 仅在独立模拟器上配合本目录的全新替身服务运行 hosts.yaml。请勿将测试地址、端口转发或账号替换为真实 PVE。流程在进入宿主机页面前核对界面中的 127.0.0.1:18443，再检查 lab 和 spare 两个节点。
