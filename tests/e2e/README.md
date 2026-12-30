@@ -21,9 +21,9 @@ adb -s "$DEVICE" reverse tcp:12222 tcp:12222
 
 ## 手机
 
-点击实例行只进入详情，应能看到实例状态、CPU、内存、运行时间和 IP 地址。检查 alpha-details 截图，Alpha 的 CPU 使用率应为 25%，已用内存为 1 GiB，总内存为 2 GiB，运行时间约为 1 天 2 小时，地址为 192.0.2.101。检查 bravo-details 截图，已停止的 Bravo 在点“连接控制台”之前不应弹出启动确认。
+点击实例行只进入详情，应能看到实例状态、CPU、内存、运行时间和 IP 地址。检查 alpha-details 截图，Alpha 的 CPU 使用率应为 25%，已用内存为 1 GiB，总内存为 2 GiB，运行时间约为 1 天 2 小时，地址为 192.0.2.101。检查 bravo-details 截图，普通账号在已停止的 Bravo 详情页只有“直连”入口，点按前不应弹出启动确认。
 
-第一组验证取消信任不会发出登录请求、从详情打开虚拟机控制台、容器启动后接入、断开回到对应详情、正常关机、获取虚拟机 IP 与 SSH 登录。
+第一组验证取消信任不会发出登录请求、从详情打开虚拟机控制台、容器启动后打开直连表单并自动填入 IP、断开回到对应详情、正常关机、获取虚拟机 IP 与 SSH 登录。
 
 ```sh
 maestro --device "$DEVICE" test tests/e2e/mobile.yaml
@@ -93,7 +93,7 @@ maestro --device "$DEVICE" test tests/e2e/lxc.yaml
 node tests/e2e/check.mjs lxc
 ```
 
-Alpha 不应显示“进入容器”。Bravo 保留控制台和 SSH，取消启动后仍应停止。确认启动后应直接进入容器，无需再输密码。核对 lxc-terminal 截图中有 `Ctrl+C OK` 和 `root@bravo:~#`。按 Ctrl+D 后，lxc-exit 截图应提示“容器终端已断开。”，不能退回节点提示符。点“断开连接”应回到运行中的 Bravo 详情。检查脚本核对仅登录和启动各一次、节点 Shell 收到进入 102 的命令、容器收到控制键，最后关闭节点连接。
+Alpha 不应显示“一键登录”。Bravo 只显示“一键登录”和“直连”，取消启动后仍应停止。确认启动后应直接进入容器，无需再输密码。核对 lxc-terminal 截图中有 `Ctrl+C OK` 和 `root@bravo:~#`。按 Ctrl+D 后，lxc-exit 截图应提示“容器终端已断开。”，不能退回节点提示符。点“断开连接”应回到运行中的 Bravo 详情。点“直连”应直接显示 SSH 登录表单和 192.0.2.102，不显示跳板选项。检查脚本核对仅登录和启动各一次、节点 Shell 收到进入 102 的命令、容器收到控制键，最后关闭节点连接。
 
 ## PVE 节点
 

@@ -49,17 +49,16 @@ appId: com.pveclient.mobile
 - assertVisible: "实例详情"
 - tapOn: "返回列表"
 - runFlow: flows/bravo.yaml
-- tapOn: "连接控制台"
+- assertNotVisible: "一键登录"
+- tapOn: "直连"
 - assertVisible: "启动并连接"
 - takeScreenshot: start
 - tapOn: "取消"
 - assertVisible: "实例详情"
 - assertVisible: "已停止"
-- tapOn: "连接控制台"
+- tapOn: "直连"
 - tapOn: "启动并连接"
-- extendedWaitUntil:
-    visible: "已连接"
-    timeout: 15000
+- runFlow: flows/lxc-direct.yaml
 - tapOn: "断开连接"
 - assertVisible: "实例详情"
 - assertVisible: "运行中"
@@ -71,6 +70,8 @@ appId: com.pveclient.mobile
 - tapOn: "返回列表"
 - runFlow: flows/alpha.yaml
 - tapOn: "SSH"
+- assertVisible: "直连"
+- assertVisible: "经 PVE 跳转"
 - assertVisible: "192.0.2.101"
 - takeScreenshot: ssh-address
 - tapOn:

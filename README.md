@@ -29,10 +29,10 @@ By default, the app remembers only server addresses, usernames, and trusted fing
 
 Search by name, ID, or node, or filter by QEMU VMs and LXC containers. Tap a row to see the instance’s status, node, CPU and memory usage, uptime, and IP addresses.
 
-- **Enter container** appears in LXC details when you sign in as `root@pam`. It runs `pct enter` through the current PVE node session. No extra password, container IP, or SSH service is needed. If the container is stopped, confirm startup first. Exiting the container closes the session.
-- **Open console** opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
+- **LXC containers** support **Direct** SSH with the container’s Linux username and password. When signed in to PVE as `root@pam`, you can also use **One-tap login**. It runs `pct enter` through the current PVE node session. No extra password, container IP, or SSH service is needed. If the container is stopped, confirm startup first. Exiting the container closes the session.
+- On **QEMU VMs**, **Open console** opens the built-in noVNC viewer. Use it to watch an instance boot, interact with its desktop, or troubleshoot networking. For a stopped instance, confirm startup to connect automatically once it’s running.
 - **Trackpad mode** is on by default each time the console connects. Slide to move the pointer, tap or double-tap to click, and hold then slide to drag. Tap with two fingers or use **Right click** to open a context menu. Slide two fingers vertically to scroll. Tap the mouse icon to switch between trackpad and direct touch.
-- **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE node’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that node. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
+- On **QEMU VMs**, **SSH** supports **Direct** and **Via PVE**. For a private instance, enter the PVE node’s SSH address and port (default `22`) as reachable from your device, then the instance address as reachable from that node. Enter each machine’s SSH credentials and verify both fingerprints on first use. The app remembers your connection method and addresses without saving passwords.
 - **Power** lets you start, shut down, restart, or force-stop an instance. A forced stop can cause data loss and requires an extra confirmation.
 
 | Instance details | SSH terminal | Node |

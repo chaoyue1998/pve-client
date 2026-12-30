@@ -43,7 +43,7 @@ https.get('https://127.0.0.1:18443/events', { rejectUnauthorized: false }, res =
       return;
     }
     deepStrictEqual(JSON.parse(body).data, [
-      'login', 'Alpha frame', 'Alpha pointer', 'Alpha Tab', 'Bravo start', 'Bravo frame',
+      'login', 'Alpha frame', 'Alpha pointer', 'Alpha Tab', 'Bravo start',
       'Bravo shutdown', 'SSH PTY', 'SSH Ctrl+C',
     ]);
     console.log('Console, power and SSH events match.');

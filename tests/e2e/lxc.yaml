@@ -24,14 +24,12 @@ appId: com.pveclient.mobile
       - tapOn: "以后|Not Now|Later"
 - assertVisible: '.*127\.0\.0\.1:18443.*'
 - runFlow: flows/alpha.yaml
-- assertNotVisible: "进入容器"
+- assertNotVisible: "一键登录"
 - tapOn: "返回列表"
 - runFlow: flows/bravo.yaml
 - scrollUntilVisible:
-    element: "SSH"
-- scrollUntilVisible:
-    element: "进入容器"
-- tapOn: "进入容器"
+    element: "一键登录"
+- tapOn: "一键登录"
 - assertVisible: "启动并连接"
 - tapOn: "取消"
 - assertNotVisible: "启动并连接"
@@ -39,8 +37,8 @@ appId: com.pveclient.mobile
     element: "已停止"
     direction: UP
 - scrollUntilVisible:
-    element: "进入容器"
-- tapOn: "进入容器"
+    element: "一键登录"
+- tapOn: "一键登录"
 - tapOn: "启动并连接"
 - extendedWaitUntil:
     visible: "已连接"
@@ -71,4 +69,8 @@ appId: com.pveclient.mobile
 - assertVisible: "运行中"
 - assertVisible: '.*192\.0\.2\.102.*'
 - scrollUntilVisible:
-    element: "进入容器"
+    element: "一键登录"
+- tapOn: "直连"
+- runFlow: flows/lxc-direct.yaml
+- tapOn: "断开连接"
+- assertVisible: "一键登录"
