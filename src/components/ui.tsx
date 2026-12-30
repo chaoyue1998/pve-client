@@ -13,6 +13,7 @@ export const color = {
 
 const symbols = {
   settings: ['gearshape', 'settings'], check: ['checkmark', 'check'],
+  star: ['star.fill', 'star'],
   server: ['server.rack', 'dns'], user: ['person', 'person'], lock: ['lock', 'lock'],
   show: ['eye', 'visibility'], hide: ['eye.slash', 'visibility_off'],
   next: ['arrow.right', 'arrow_forward'],

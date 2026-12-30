@@ -22,6 +22,17 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
   const selected = guests.find(vm => vm.vmid === selectedId);
   const pending = useRef<AbortController | null>(null);
   const refreshId = useRef(0);
+  const connectedAt = useRef<number | null>(null);
+
+  const recordConnection = useCallback(() => {
+    connectedAt.current = Date.now();
+  }, []);
+
+  const takeConnectionTime = useCallback(() => {
+    const time = connectedAt.current;
+    connectedAt.current = null;
+    return time;
+  }, []);
 
   const report = useCallback((err: unknown) => {
     if (err instanceof Expired) logout(err.problem);
@@ -148,7 +159,8 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
     setTarget({ mode: 'shell', node });
   }
 
-  return { client, logout, signOut, guests, refreshing, refresh, busy, error, run, target, openShell, selected, select, inspect };
+  return { client, logout, signOut, guests, refreshing, refresh, busy, error, run, target, openShell,
+    selected, select, inspect, recordConnection, takeConnectionTime };
 }
 
 const Auth = createContext<{
@@ -158,6 +170,16 @@ const Workspace = createContext<ReturnType<typeof useWorkspaceState> | null>(nul
 export const useAuth = () => use(Auth)!;
 export const useWorkspace = () => use(Workspace);
 export type WorkspaceState = NonNullable<ReturnType<typeof useWorkspace>>;
+
+export function useConnectionStatus() {
+  const recordConnection = useWorkspace()?.recordConnection;
+  const [connected, setConnected] = useState(false);
+  const onConnected = useCallback((ready: boolean) => {
+    if (ready) recordConnection?.();
+    setConnected(ready);
+  }, [recordConnection]);
+  return [connected, onConnected] as const;
+}
 
 function Connected({ children, client, logout }: {
   children: ReactNode; client: Pve; logout: (notice?: Problem) => void;

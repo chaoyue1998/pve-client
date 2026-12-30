@@ -47,7 +47,9 @@ appId: com.pveclient.mobile
 - takeScreenshot: console
 - tapOn: "断开连接"
 - assertVisible: "实例详情"
+- assertNotVisible: "支持 PVE Client"
 - tapOn: "返回列表"
+- runFlow: flows/star.yaml
 - runFlow: flows/bravo.yaml
 - assertNotVisible: "一键登录"
 - tapOn: "直连"
@@ -68,6 +70,7 @@ appId: com.pveclient.mobile
 - assertVisible: ".*已停止.*"
 - assertVisible: "实例详情"
 - tapOn: "返回列表"
+- assertNotVisible: "支持 PVE Client"
 - runFlow: flows/alpha.yaml
 - tapOn: "SSH"
 - assertVisible: "直连"

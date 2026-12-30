@@ -1,0 +1,44 @@
+appId: com.pveclient.mobile
+---
+- runFlow: flows/login.yaml
+- assertNotVisible: "支持 PVE Client"
+- runFlow: flows/alpha.yaml
+- tapOn: "SSH"
+- assertVisible: "SSH 登录"
+- tapOn: "断开连接"
+- tapOn: "返回列表"
+- assertVisible: "实例"
+- assertNotVisible: "支持 PVE Client"
+- tapOn: "节点"
+- tapOn: "lab"
+- tapOn: "节点 Shell"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- assertNotVisible: "支持 PVE Client"
+- tapOn: "断开连接"
+- assertVisible: "节点 Shell"
+- assertNotVisible: "支持 PVE Client"
+- tapOn: "返回列表"
+- runFlow: flows/star.yaml
+- runFlow: flows/alpha.yaml
+- tapOn: "连接控制台"
+- extendedWaitUntil:
+    visible: "已连接"
+    timeout: 15000
+- tapOn: "断开连接"
+- assertVisible: "实例详情"
+- tapOn: "返回列表"
+- assertVisible: "实例"
+- assertNotVisible: "支持 PVE Client"
+- tapOn: "设置"
+- assertVisible: "GitHub 点赞"
+- tapOn: "取消"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "登录"
+    timeout: 30000
+- assertNotVisible: "支持 PVE Client"
+- tapOn: "设置"
+- assertVisible: "GitHub 点赞"

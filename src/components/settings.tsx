@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { openStarPage } from '@/lib/github';
 import { chooseLanguage, type Language, languagePreference } from '@/lib/i18n';
 import { checkForUpdates, currentVersion } from '@/lib/updates';
 import { color, Icon, styles as s } from './ui';
@@ -83,6 +84,12 @@ export function Settings({ compact, disabled, onSignOut }: {
               </View>
               <Icon name="refresh" />
             </Pressable>}
+          <Pressable accessibilityRole="link" accessibilityLabel={t('githubStarLink')} onPress={openStarPage}
+            style={({ pressed }) => [s.row, { borderTopWidth: 1, borderTopColor: color.line, marginTop: 8,
+              minHeight: 48 }, pressed && s.dim]}>
+            <Text style={[s.label, { flex: 1 }]}>{t('githubStarLink')}</Text>
+            <Icon name="star" tint={color.orange} />
+          </Pressable>
           {onSignOut &&
             <Pressable accessibilityRole="button" accessibilityLabel={t('signOut')} onPress={onSignOut} disabled={disabled}
               style={({ pressed }) => [s.row, { borderTopWidth: 1, borderTopColor: color.line, marginTop: 8,

@@ -19,14 +19,14 @@
     "android": {
       "package": "com.pveclient.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#10151D",
-        "foregroundImage": "./assets/pve-mark.png"
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/pve-foreground.png"
       }
     },
     "plugins": [
       "expo-router",
       ["expo-splash-screen", {
-        "backgroundColor": "#10151D",
+        "backgroundColor": "#000000",
         "image": "./assets/pve-mark.png",
         "imageWidth": 152
       }],

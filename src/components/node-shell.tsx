@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Expired, type Guest, message, type Problem, problemOf, titleOf } from '@/lib/pve';
 import { transport } from '@/lib/transport';
-import type { WorkspaceState } from '@/lib/workspace';
+import { useConnectionStatus, type WorkspaceState } from '@/lib/workspace';
 import { Terminal } from './terminal';
 import { color, IconButton, Primary, styles as s } from './ui';
 
@@ -31,7 +31,7 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
   const { t } = useTranslation();
   const [attempt, retry] = useState(0);
   const [error, setError] = useState<Problem>();
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useConnectionStatus();
   const terminal = useRef<TerminalViewRef>(null);
   const size = useRef({ cols: 80, rows: 24 });
   const send = useRef<(data: Uint8Array) => void>(() => {});
@@ -128,7 +128,7 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
       }
     });
     return () => { if (active) close(); };
-  }, [client, node, container, logout, attempt]);
+  }, [client, node, container, logout, attempt, setReady]);
 
   return (
     <SafeAreaView style={s.fill}>

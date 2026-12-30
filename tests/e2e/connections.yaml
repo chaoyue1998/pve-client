@@ -58,6 +58,7 @@ appId: com.pveclient.mobile
 - takeScreenshot: jump-terminal
 - tapOn: "断开连接"
 - tapOn: "返回列表"
+- runFlow: flows/star.yaml
 - tapOn: "节点"
 - tapOn: "spare"
 - assertNotVisible: "节点 Shell"

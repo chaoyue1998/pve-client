@@ -5,8 +5,9 @@ import { t } from 'i18next';
 import { useEffect } from 'react';
 import { Alert, Platform } from 'react-native';
 
+import { repository } from './github';
+
 export const currentVersion = Constants.expoConfig?.version;
-const repository = 'chaoyue1998/pve-client';
 const skippedVersionKey = 'updates.skippedVersion';
 let pending: { controller: AbortController; manual: boolean; done: Promise<void> } | undefined;
 

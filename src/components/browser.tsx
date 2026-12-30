@@ -7,7 +7,7 @@ import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable,
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type Guest, statusLabel, statusOf, titleOf } from '@/lib/pve';
-import type { Target, WorkspaceState as Workspace } from '@/lib/workspace';
+import { useConnectionStatus, type Target, type WorkspaceState as Workspace } from '@/lib/workspace';
 import { Console } from './console';
 import { GuestDetails } from './details';
 import { Settings } from './settings';
@@ -148,7 +148,7 @@ export function Browser({ workspace, detail, target }: {
   const { width, height } = useWindowDimensions();
   const wide = width >= 760 && height >= 510;
   const [full, setFull] = useState(false);
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useConnectionStatus();
   const selected = target?.vm ?? detail;
   const close = () => router.canGoBack() ? router.back() : router.replace('/');
   function select(vm: Guest) {

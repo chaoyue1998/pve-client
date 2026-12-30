@@ -27,6 +27,7 @@ appId: com.pveclient.mobile
 - assertVisible: "已连接"
 - tapOn: "断开连接"
 - assertVisible: "实例详情"
+- assertNotVisible: "支持 PVE Client"
 - assertVisible: "Bravo"
 - runFlow: flows/bravo.yaml
 - assertNotVisible: '.*192\.0\.2\.101.*'

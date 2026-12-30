@@ -1,0 +1,8 @@
+appId: com.pveclient.mobile
+---
+- assertVisible: "支持 PVE Client"
+- assertVisible: "您在 GitHub 上的点赞，是我们持续维护和更新的动力。"
+- assertVisible: "去点赞"
+- tapOn: "稍后再说"
+- assertNotVisible: "支持 PVE Client"
+- assertVisible: "实例"

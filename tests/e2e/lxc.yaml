@@ -75,3 +75,5 @@ appId: com.pveclient.mobile
 - runFlow: flows/lxc-direct.yaml
 - tapOn: "断开连接"
 - assertVisible: "一键登录"
+- tapOn: "返回列表"
+- runFlow: flows/star.yaml
