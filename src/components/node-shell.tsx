@@ -43,7 +43,6 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
     let acknowledged = 0;
     let phase: 'auth' | 'host' | 'entering' | 'ready' = 'auth';
     let prompt = '';
-    // Replace the node shell so exiting the container cannot return to the host.
     const enter = container && `exec /usr/sbin/pct enter ${container.vmid} --keep-env 0 || exit`;
     let keepAlive: ReturnType<typeof setInterval> | undefined;
     const openError = container ? 'containerOpen' : 'shellOpen';
@@ -69,7 +68,6 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
       if (active) void transport.send(id, fromByteArray(data)).catch(() => end(closedError));
     }
 
-    // termproxy authenticates before accepting resize, input or keepalive frames.
     const sub = transport.addListener('socket', frame => {
       if (!active || frame.id !== id) return;
       if (frame.type === 'open') {
@@ -81,7 +79,6 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
       let output = frame.data;
       if (phase === 'auth') {
         const data = toByteArray(output);
-        // The WebSocket may split "OK" or include the first prompt after it.
         const length = Math.min(2 - acknowledged, data.length);
         for (let i = 0; i < length; i++) {
           if (data[i] !== 'OK'.charCodeAt(acknowledged++)) return end(openError);
@@ -94,7 +91,6 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
         phase = 'host';
       }
       if (enter && phase !== 'ready') {
-        // Wait for the root prompt, which may be coloured or split across WebSocket frames.
         prompt = (prompt + decoder.decode(toByteArray(output))).slice(-4096);
         const plain = prompt.replace(/\u001b\[[0-9;?]*[a-zA-Z]/g, '');
         if (!plain.endsWith('# ')) return;
@@ -104,8 +100,6 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
           write(inputFrame(enter + '\r'));
           return;
         }
-        // Ignore host redraws until the command was echoed and submitted. Bash may
-        // repeat a character across a carriage return when wrapping a long line.
         const echo = plain.replace(/(.)\r\1/g, '$1').replace(/\r\n/g, '\n');
         if (!echo.includes(enter + '\n')) return;
         output = fromByteArray(encoder.encode(prompt.slice(prompt.lastIndexOf('\n') + 1)));

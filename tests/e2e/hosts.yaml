@@ -1,6 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# Only the local stand-in is eligible for these commands.
 - runFlow: flows/login.yaml
 - assertVisible: '.*127\.0\.0\.1:18443.*'
 - tapOn: "宿主机"
@@ -14,7 +13,6 @@ appId: com.pveclient.mobile
 - assertVisible: "关闭宿主机"
 - takeScreenshot: host-lab
 
-# A wrong name cannot advance. A final cancellation must leave the card open.
 - tapOn: "重启宿主机"
 - runFlow: flows/host-confirm.yaml
 - assertVisible: "确认重启宿主机"
@@ -29,7 +27,6 @@ appId: com.pveclient.mobile
 - assertNotVisible: "关闭宿主机"
 - takeScreenshot: host-reboot-submitted
 
-# The fixture is online again. Read the card afresh before shutdown.
 - tapOn: "lab"
 - assertVisible: ".*Alpha.*"
 - tapOn: "关闭宿主机"

@@ -2,8 +2,6 @@ import { deepStrictEqual } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import png from 'pngjs';
 
-// The RFB fixture fills the width in portrait on phones and landscape on tablets.
-// Sample inside each stripe, away from interpolation at edges and the centre cursor.
 function sample(path) {
   const { data, width, height } = png.PNG.sync.read(readFileSync(path));
   return [1 / 6, 0.45, 5 / 6].map(x => {

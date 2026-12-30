@@ -1,4 +1,3 @@
-// A scripted termproxy conversation. Never execute or log arbitrary input.
 export function lxcTerminal(socket, ticket, record) {
   const send = text => socket.send(Buffer.from(text));
   const prompt = '\x1b[?2004hroot@bravo:~# ';

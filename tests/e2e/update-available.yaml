@@ -1,7 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# Start signed out in English on a device that has not skipped this release.
-# Pass -e VERSION=2.0.0 for a newer stable release v2.0.0.
 - launchApp
 - extendedWaitUntil:
     visible: "Update available"

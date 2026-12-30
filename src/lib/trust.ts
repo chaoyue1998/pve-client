@@ -3,7 +3,6 @@ import { t } from 'i18next';
 import { Alert } from 'react-native';
 
 function key(scope: string, address: string) {
-  // Escape separators as well, so an explicit hostname cannot alias another pin.
   const id = address.replace(/[^a-zA-Z0-9.-]/g, c => '_' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   return scope + '.' + id;
 }

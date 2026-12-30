@@ -1,7 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# Use the iOS software keyboard with password suggestions enabled.
-# Leave the keyboard open. No scroll, second field tap or keyboard dismissal.
 - launchApp
 - extendedWaitUntil:
     visible:

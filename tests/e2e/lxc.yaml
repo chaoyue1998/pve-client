@@ -1,6 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# Only the loopback fixture in lxc mode accepts this test account.
 - launchApp
 - extendedWaitUntil:
     visible:

@@ -1,4 +1,3 @@
-// External, loopback-only PVE/SSH stand-ins for the mobile acceptance flow.
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, X509Certificate } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -94,7 +93,6 @@ const api = createServer(tls, async (req, res) => {
     const command = form.get('command');
     if (url.search || form.size !== 1 || !['reboot', 'shutdown'].includes(command)) return reply(null, 400);
     record('host lab ' + command);
-    // Simulate the node returning online after reboot. No OS command is executed.
     if (command === 'reboot') lab.uptime = 5;
     else {
       Object.assign(lab, { status: 'offline', cpu: 0, mem: 0, uptime: 0 });
@@ -156,7 +154,6 @@ api.on('upgrade', (req, socket, head) => {
 });
 api.listen(18443, '127.0.0.1', () => console.log('PVE 127.0.0.1:18443', new X509Certificate(tls.cert).fingerprint256));
 
-// This server never executes input. It emits a fixed welcome screen and acknowledges control keys.
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const hostKey = privateKey.export({ format: 'pem', type: 'pkcs1' });
 const fingerprint = createHash('sha256').update(ssh2.utils.parseKey(hostKey).getPublicSSH())

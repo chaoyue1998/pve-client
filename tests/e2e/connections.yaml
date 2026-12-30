@@ -1,6 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# Clean Chinese phone with the loopback fixture in "connections" mode.
 - runFlow: flows/login.yaml
 - runFlow: flows/alpha.yaml
 - tapOn: "连接控制台"

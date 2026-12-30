@@ -66,7 +66,6 @@ export class AppError extends Error {
 }
 export class Expired extends AppError {}
 
-// Native errors can contain request parameters. Only show known, localized reasons.
 export function problemOf(error: unknown): Problem {
   if (error instanceof AppError) return error.problem;
   const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
@@ -104,7 +103,6 @@ async function api<T>(origin: string, pin: string, route: string, headers: Recor
   }
   try {
     const { data } = JSON.parse(response.body);
-    // PVE acknowledges host power commands with JSON null, without a task ID.
     if (data === null && body !== null && /^\/nodes\/[^/]+\/status$/.test(route)) return data;
     if (data == null) throw new Error();
     return data;
@@ -205,7 +203,6 @@ export class Pve {
   }
 
   canEnter(vm: Guest) {
-    // PVE only opens an authenticated node login shell for root@pam.
     return this.username === 'root@pam' && vm.type === 'lxc' && Number.isSafeInteger(vm.vmid) && vm.vmid >= 100;
   }
 

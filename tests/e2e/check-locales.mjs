@@ -2,7 +2,6 @@ import { doesNotMatch, strictEqual } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Check Expo's generated iOS output, including permissions added by plugins.
 const app = process.argv[2] ?? 'ios/PVEClient';
 doesNotMatch(readFileSync(join(app, 'Info.plist'), 'utf8'), /NSFaceIDUsageDescription/);
 

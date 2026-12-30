@@ -1,6 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# Start on a clean phone with Chinese as its preferred language.
 - launchApp
 - extendedWaitUntil:
     visible: "登录"

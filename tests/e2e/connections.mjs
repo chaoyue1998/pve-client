@@ -2,7 +2,6 @@ import { createHash, generateKeyPairSync } from 'node:crypto';
 import { connect } from 'node:net';
 import ssh2 from 'ssh2';
 
-// The only eligible destination is the existing loopback fake SSH server.
 export function startJumpHost(record) {
   const hostKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ format: 'pem', type: 'pkcs1' });
   new ssh2.Server({ hostKeys: [hostKey] }, client => {

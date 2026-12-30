@@ -2,7 +2,6 @@ import CryptoKit
 import ExpoModulesCore
 import Foundation
 
-// Serialize JS calls and delegate callbacks, including consecutive input frames.
 private let transportQueue = DispatchQueue(label: "pve.transport")
 private let callbacks: OperationQueue = {
   let queue = OperationQueue()
@@ -17,7 +16,6 @@ private func endpoint(_ address: String, scheme: String) -> URL? {
   return url
 }
 
-// One ephemeral session per request or console. No connection is reused across pins.
 private final class TransportDelegate: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
   let host: String
   let pin: String?
@@ -56,7 +54,6 @@ private final class TransportDelegate: NSObject, URLSessionWebSocketDelegate, @u
     let der = SecCertificateCopyData(leaf) as Data
     let digest = SHA256.hash(data: der).map { String(format: "%02X", $0) }.joined()
     fingerprint = digest
-    // A probe only reads the leaf. Terminate before sending any HTTP data.
     guard pin == digest else {
       completionHandler(.cancelAuthenticationChallenge, nil)
       return

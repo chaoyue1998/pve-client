@@ -1,4 +1,3 @@
-// Feed browser mouse events to noVNC so it handles scaling and RFB button masks.
 export function trackpad(canvas) {
   const marker = document.createElement('div');
   marker.style.cssText = 'position:fixed;z-index:65536;pointer-events:none;width:16px;height:16px;' +
@@ -18,8 +17,6 @@ export function trackpad(canvas) {
   }
 
   function mouse(type, buttons, button = 0) {
-    // noVNC captures the release on window. Sending it straight to the canvas
-    // leaves the capture overlay blocking the next direct touch.
     const target = type === 'mouseup' ? window : canvas;
     target.dispatchEvent(new MouseEvent(type, { ...point(), buttons, button, bubbles: true, cancelable: true }));
   }

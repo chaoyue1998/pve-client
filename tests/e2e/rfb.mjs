@@ -1,7 +1,5 @@
 import { Buffer } from 'node:buffer';
 
-// RFC 6143, RFB 3.8. The HTTPS fixture already checks both tickets.
-// Offer SecurityType None and raw true-colour rectangles on this loopback socket.
 const version = Buffer.from('RFB 003.008\n');
 const width = 240;
 const height = 120;
@@ -47,7 +45,6 @@ export function display(socket, name, record, auditPointer = false) {
   let tab = false;
   socket.send(version);
   socket.on('message', (chunk) => {
-    // WebSocket frames do not necessarily align with RFB messages.
     buffer = Buffer.concat([buffer, chunk]);
     while (buffer.length) {
       const type = buffer[0];

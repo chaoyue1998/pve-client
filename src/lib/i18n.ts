@@ -24,7 +24,6 @@ function readPreference(): Language {
     const saved = SecureStore.getItem(key);
     if (saved === 'zh' || saved === 'en') return saved;
   } catch {
-    // Use the system language if the keychain is unavailable.
   }
   return 'system';
 }

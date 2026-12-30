@@ -3,7 +3,6 @@ import { trackpad } from './trackpad';
 
 const send = (type, data) => window.ReactNativeWebView.postMessage(JSON.stringify({ type, data }));
 
-// Adapt noVNC's raw channel to the same pinned native transport as the PVE API.
 const channel = {
   binaryType: 'arraybuffer', protocol: 'binary', readyState: WebSocket.CONNECTING,
   onopen: null, onmessage: null, onerror: null, onclose: null,

@@ -1,7 +1,6 @@
 import { deepStrictEqual } from 'node:assert';
 import https from 'node:https';
 
-// Only the fixture's public audit log is read. No credentials are sent.
 https.get('https://127.0.0.1:18443/events', { rejectUnauthorized: false }, res => {
   let body = '';
   res.on('data', chunk => { body += chunk; });
@@ -9,7 +8,6 @@ https.get('https://127.0.0.1:18443/events', { rejectUnauthorized: false }, res =
     if (process.argv[2] === 'lxc') {
       const events = JSON.parse(body).data;
       deepStrictEqual(events.slice(0, 4), ['login', 'Bravo start', 'lab termproxy', 'lab shell']);
-      // The terminal can report its size before or after the container prompt.
       deepStrictEqual(events.slice(4, 6).sort(), ['Bravo enter', 'lab resize']);
       deepStrictEqual(events.slice(6), ['Bravo Ctrl+C', 'Bravo exit', 'lab closed']);
       console.log('One PVE login, Bravo start, container input and node shell exit verified.');

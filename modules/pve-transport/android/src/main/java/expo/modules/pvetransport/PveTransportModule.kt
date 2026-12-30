@@ -26,7 +26,6 @@ import javax.net.ssl.X509TrustManager
 
 private fun Certificate.fingerprint() = encoded.toByteString().sha256().hex().uppercase()
 
-// A probe has no expected fingerprint and always stops at the TLS handshake.
 private class LeafTrust(val expected: String?) : X509TrustManager {
   var observed: String? = null
     private set
@@ -113,7 +112,6 @@ class PveTransportModule : Module() {
       require(endpoint.isHttps && endpoint.username.isEmpty() && endpoint.password.isEmpty() && endpoint.fragment == null)
       return request
     } catch (_: IllegalArgumentException) {
-      // URL and headers can contain tickets. Never expose exceptions with their values.
       throw CodedException("ERR_REQUEST", "Invalid PVE request", null)
     }
   }

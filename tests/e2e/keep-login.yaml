@@ -1,6 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# First sign in without changing the default.
 - runFlow: flows/login.yaml
 - stopApp
 - launchApp

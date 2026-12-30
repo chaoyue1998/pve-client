@@ -1,6 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# English, signed out. Pass -e VERSION=1.0.0 when both app and stable release are 1.0.0.
 - launchApp
 - extendedWaitUntil:
     visible: "Sign in"

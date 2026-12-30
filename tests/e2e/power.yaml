@@ -1,6 +1,5 @@
 appId: com.pveclient.mobile
 ---
-# Run on a fresh simulator and fixture. Only Alpha is running.
 - runFlow: flows/login.yaml
 - assertVisible: ".*未知.*"
 - assertVisible: ".*运行中.*"

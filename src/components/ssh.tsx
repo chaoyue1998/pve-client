@@ -96,7 +96,6 @@ export function Ssh({ client, vm, onConnected, onExpired }: ConnectionProps) {
     setError(undefined);
     let connectingJump = !!bridge;
 
-    // Attach each resource to this attempt, including results arriving after cancellation.
     function releaseOnCancel(close: () => Promise<void>) {
       const release = () => { void close().catch(() => {}); };
       if (signal.aborted) release();

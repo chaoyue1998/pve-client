@@ -47,7 +47,6 @@ export function IconButton({ name, label, onPress, disabled = false, tint }: {
   );
 }
 
-// The keyboard may already be open when focus moves from the user to the password.
 export function useFormScroll() {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const target = useRef<number | null>(null);

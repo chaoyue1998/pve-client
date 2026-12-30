@@ -59,10 +59,8 @@ export function Login({ onLogin, notice }: { onLogin: (pve: Pve) => void; notice
       setHost(address);
       setUser(username);
       if (!credentials) return setMode('manual');
-      // A rejected session must not trigger an endless sign-in loop.
       if (notice && mode === 'startup') return setMode('saved');
       try {
-        // The native transport checks the original certificate before sending the password.
         const client = await Pve.login(serverOrigin(address), username, credentials.password, credentials.pin);
         if (active) onLogin(client);
       } catch (err) {
