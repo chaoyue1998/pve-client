@@ -1,0 +1,41 @@
+appId: com.pveclient.mobile
+---
+# Start signed out in English on a device that has not skipped this release.
+# Pass -e VERSION=2.0.0 for a newer stable release v2.0.0.
+- launchApp
+- extendedWaitUntil:
+    visible: "Update available"
+    timeout: 30000
+- assertVisible: '.*\bv?\Q${VERSION}\E\b.*'
+- assertVisible: "Update now"
+- tapOn: "Later"
+- assertNotVisible: "Update available"
+- assertVisible: "Sign in"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Update available"
+    timeout: 30000
+- assertVisible: '.*\bv?\Q${VERSION}\E\b.*'
+- tapOn: "Skip this version"
+- assertNotVisible: "Update available"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- evalScript: ${output.deadline = Date.now() + 10000}
+- repeat:
+    while:
+      true: ${Date.now() < output.deadline}
+    commands:
+      - assertNotVisible: "Update available"
+- tapOn: "Settings"
+- assertVisible: "Language"
+- tapOn: "Check for updates"
+- extendedWaitUntil:
+    visible: "Update available"
+    timeout: 30000
+- assertVisible: '.*\bv?\Q${VERSION}\E\b.*'
+- tapOn: "Update now"
+- assertNotVisible: "Update available"

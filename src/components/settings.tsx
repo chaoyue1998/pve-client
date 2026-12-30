@@ -1,20 +1,30 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Keyboard, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { chooseLanguage, type Language, languagePreference } from '@/lib/i18n';
+import { checkForUpdates, currentVersion } from '@/lib/updates';
 import { color, Icon, styles as s } from './ui';
 
-export function LanguagePicker({ compact, disabled }: { compact?: boolean; disabled?: boolean }) {
-  const { t, i18n } = useTranslation();
+export function Settings({ compact, disabled }: { compact?: boolean; disabled?: boolean }) {
+  const { t } = useTranslation();
   const [selection, setSelection] = useState<Language>();
+  const [checking, setChecking] = useState(false);
   const labels = {
     system: t('system'),
     zh: t('languageName', { lng: 'zh' }),
     en: t('languageName', { lng: 'en' }),
   };
-  const current = i18n.language === 'zh' ? labels.zh : labels.en;
   const close = () => setSelection(undefined);
+
+  async function check() {
+    setChecking(true);
+    try {
+      await checkForUpdates(true);
+    } finally {
+      setChecking(false);
+    }
+  }
 
   function choose(option: Language) {
     close();
@@ -26,19 +36,20 @@ export function LanguagePicker({ compact, disabled }: { compact?: boolean; disab
   }
 
   return <>
-    <Pressable testID="language" accessibilityRole="button" accessibilityLabel={t('language')}
-      accessibilityValue={{ text: current }} disabled={disabled}
+    <Pressable testID="language" accessibilityRole="button" accessibilityLabel={t('settings')} disabled={disabled}
       onPress={() => { Keyboard.dismiss(); setSelection(languagePreference()); }}
       style={({ pressed }) => [s.row, { minHeight: 44, minWidth: 44, justifyContent: 'center', gap: 6 },
         (pressed || disabled) && s.dim]}>
-      <Icon name="language" size={compact ? 20 : 17} />
-      {!compact && <Text style={s.hint}>{current}</Text>}
+      <Icon name="settings" size={compact ? 20 : 17} />
+      {!compact && <Text style={s.hint}>{t('settings')}</Text>}
     </Pressable>
     <Modal transparent visible={!!selection} animationType="fade" onRequestClose={close}>
       <View style={[s.center, { backgroundColor: '#000a' }]}>
         <Pressable accessible={false} onPress={close} style={StyleSheet.absoluteFill} />
-        <View style={{ width: '100%', maxWidth: 340, padding: 20, borderRadius: 20, backgroundColor: color.surface }}>
-          <Text style={[s.name, { marginBottom: 10 }]}>{t('language')}</Text>
+        <ScrollView style={{ width: '100%', maxWidth: 340, flexGrow: 0, borderRadius: 20, backgroundColor: color.surface }}
+          contentContainerStyle={{ padding: 20 }}>
+          <Text style={[s.name, { marginBottom: 16 }]}>{t('settings')}</Text>
+          <Text style={s.hint}>{t('language')}</Text>
           {(['system', 'zh', 'en'] as const).map(option => {
             const selected = option === selection;
             return <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: selected }}
@@ -48,10 +59,21 @@ export function LanguagePicker({ compact, disabled }: { compact?: boolean; disab
               {selected && <Icon name="check" tint={color.orange} />}
             </Pressable>;
           })}
+          {(Platform.OS === 'android' || Platform.OS === 'ios') &&
+            <Pressable testID="check-for-updates" accessibilityRole="button" accessibilityLabel={t('checkForUpdates')}
+              accessibilityState={{ busy: checking }} disabled={checking} onPress={check}
+              style={({ pressed }) => [s.row, { borderTopWidth: 1, borderTopColor: color.line, marginTop: 8,
+                paddingTop: 14, paddingBottom: 6 }, (pressed || checking) && s.dim]}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.label}>{checking ? t('checkingForUpdates') : t('checkForUpdates')}</Text>
+                {currentVersion && <Text style={s.hint}>{t('currentVersion', { current: currentVersion })}</Text>}
+              </View>
+              <Icon name="refresh" />
+            </Pressable>}
           <Pressable accessibilityRole="button" onPress={close} style={{ paddingTop: 16, paddingBottom: 6 }}>
             <Text style={[s.label, { textAlign: 'center' }]}>{t('cancel')}</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   </>;

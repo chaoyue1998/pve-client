@@ -9,8 +9,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Guest, statusLabel, statusOf, titleOf } from '@/lib/pve';
 import type { Target, WorkspaceState as Workspace } from '@/lib/workspace';
 import { Console } from './console';
-import { LanguagePicker } from './language';
 import { GuestDetails } from './details';
+import { Settings } from './settings';
 import { Ssh } from './ssh';
 import { color, Icon, IconButton, styles as s } from './ui';
 
@@ -57,7 +57,7 @@ function Inventory({ workspace: w, selected, onSelect }: {
     <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 8 }}>
       <View style={[s.row, { gap: 0 }]}>
         <Text style={[s.title, { flex: 1, fontSize: 24 }]}>{t('instances')}</Text>
-        <LanguagePicker compact disabled={busy} />
+        <Settings compact disabled={busy} />
         <IconButton label={t('refresh')} name="refresh" onPress={() => w.refresh()} disabled={busy || w.refreshing} />
         <IconButton label={t('signOut')} name="logout" onPress={w.signOut} disabled={busy} />
       </View>

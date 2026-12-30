@@ -4,7 +4,7 @@
 
 Manage Proxmox VE from an Android phone or tablet, iPhone, or iPad. Check virtual machines and containers, open a console, or connect to Linux over SSH. Your device connects directly to your servers.
 
-The app follows your system language by default. It uses Simplified Chinese for Chinese locales and English for all others. Tap the globe on the sign-in screen or above the instance list to choose **English**, **简体中文**, or **System default**. The app remembers your choice.
+The app follows your system language by default. It uses Simplified Chinese for Chinese locales and English for all others. Tap the gear on the sign-in screen or above the instance list to open **Settings**. Under **Language**, choose **English**, **简体中文**, or **System default**. The app remembers your choice.
 
 ## Download and install
 
@@ -14,6 +14,8 @@ The app follows your system language by default. It uses Simplified Chinese for 
 | iPhone or iPad running iOS or iPadOS 16.4 or later | [Download IPA](https://github.com/chaoyue1998/pve-client/releases/latest/download/PVEClient-unsigned.ipa) | **The IPA is unsigned.** Sign it with an Apple certificate and a provisioning profile valid for your device before installing it. |
 
 [Release notes and SHA-256 checksums](https://github.com/chaoyue1998/pve-client/releases/latest)
+
+The app checks GitHub for the latest stable release on each cold start. You can also open **Settings** and tap **Check for updates**. If an update is available, tap **Update now** to open its GitHub release page and download the file for your device. **Skip this version** stops automatic reminders for that release, but manual checks still show it.
 
 ## Sign in for the first time
 

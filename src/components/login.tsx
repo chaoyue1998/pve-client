@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppError, message, type Problem, problemOf, Pve, serverOrigin } from '@/lib/pve';
 import { transport } from '@/lib/transport';
 import { forgetPassword, readProfile, saveProfile, verify } from '@/lib/trust';
-import { LanguagePicker } from './language';
+import { Settings } from './settings';
 import { color, Field, Icon, Primary, styles as s, useFormScroll } from './ui';
 
 const previewAddress = __DEV__ ? process.env.EXPO_PUBLIC_PVE_URL?.trim() : undefined;
@@ -146,7 +146,7 @@ export function Login({ onLogin, notice }: { onLogin: (pve: Pve) => void; notice
                 PVE <Text style={{ fontWeight: '400' }}>Client</Text>
               </Text>
               <Text style={s.hint}>{t('intro')}</Text>
-              <LanguagePicker disabled={busy} />
+              <Settings disabled={busy} />
             </View>
             <View style={{ width: wide ? undefined : '100%', flex: wide ? 1 : undefined, maxWidth: 450, gap: 19 }}>
               <Field {...form.field} testID="server" icon="server" label={t('server')} keyboardType="url" placeholder="192.168.1.10:8006"

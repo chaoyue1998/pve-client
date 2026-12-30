@@ -12,7 +12,7 @@ export const color = {
 };
 
 const symbols = {
-  language: ['globe', 'language'], check: ['checkmark', 'check'],
+  settings: ['gearshape', 'settings'], check: ['checkmark', 'check'],
   server: ['server.rack', 'dns'], user: ['person', 'person'], lock: ['lock', 'lock'],
   show: ['eye', 'visibility'], hide: ['eye.slash', 'visibility_off'],
   secure: ['checkmark.shield', 'shield'], next: ['arrow.right', 'arrow_forward'],

@@ -1,0 +1,21 @@
+appId: com.pveclient.mobile
+---
+# English, signed out. Pass -e VERSION=1.0.0 when both app and stable release are 1.0.0.
+- launchApp
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 30000
+- tapOn: "Settings"
+- assertVisible: "Language"
+- assertVisible: "System default"
+- assertVisible: "English"
+- assertVisible: "简体中文"
+- assertNotVisible: "You’re up to date"
+- tapOn: "Check for updates"
+- extendedWaitUntil:
+    visible: "You’re up to date"
+    timeout: 30000
+- assertVisible: '.*\bv?\Q${VERSION}\E\b.*'
+- tapOn: "OK"
+- assertNotVisible: "You’re up to date"
+- assertVisible: "Check for updates"

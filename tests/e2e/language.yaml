@@ -63,6 +63,9 @@ appId: com.pveclient.mobile
 - tapOn: "Back to list"
 - tapOn:
     id: "language"
+- assertVisible: "Settings"
+- assertVisible: "Language"
+- assertVisible: "Check for updates"
 - tapOn: "简体中文"
 - assertVisible: "宿主机"
 - runFlow: flows/alpha.yaml
