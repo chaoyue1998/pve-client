@@ -1,5 +1,21 @@
 # 双端黑盒验收
 
+## Android 正式包覆盖升级
+
+在已配置正式密钥的 Mac 上运行 `npm run build:apk`，安装包为 `dist/android/PVEClient.apk`。本地从 macOS 钥匙串读取密码，GitHub Actions 使用仓库 Secrets。两边都要通过正式证书指纹校验。不要分发 Gradle 的中间产物或开发调试包。发布新版本时同步递增 `app.json` 的 `android.versionCode`。
+
+用专用空白模拟器，系统语言设为英语。将 `OLD_APK` 指向本地正式包，`NEW_APK` 指向 GitHub 上的更新版本。两个版本都应使用固定签名。将 Android SDK 的 build-tools 目录加入 PATH 后运行：
+
+```sh
+bash tests/e2e/check-apk-signature.sh "$OLD_APK"
+bash tests/e2e/check-apk-signature.sh "$NEW_APK"
+adb -s "$DEVICE" install "$OLD_APK"
+```
+
+在应用设置中选择简体中文，重启应用确认登录页显示「登录」。运行 `adb -s "$DEVICE" install -r "$NEW_APK"`，不卸载、不清数据。确认系统应用信息中的版本已更新，重新启动后登录页仍显示「登录」，设置中的语言仍为简体中文。交换新旧版本的构建来源时也应通过。
+
+## 测试环境
+
 请在空白专用模拟器上安装应用。开发构建应先连接 Metro，并关闭开发菜单和引导浮层。测试只操作应用界面及本地替身服务。每次运行前使用没有旧证书或登录信息的模拟器，流程不会清空系统钥匙串。
 
 建议使用 Release 包，先确认登录页的服务器和用户名为空。Android 首次打开系统键盘时可能询问通讯录权限，测试无需读取联系人，请拒绝后再开始。Android 15 及以上请用全屏手势或三键导航分别检查软键盘打开时仍可滚动到密码框和登录按钮。
