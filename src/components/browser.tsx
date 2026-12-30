@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput,
+import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput,
   View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,11 +21,18 @@ function Inventory({ workspace: w, selected, onSelect }: {
   workspace: Workspace; selected?: Guest; onSelect: (vm: Guest) => void;
 }) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const searching = query !== null;
+  const term = query?.trim().toLowerCase();
   const rows = w.guests.filter(vm => (filter === 'all' || filter === vm.type) &&
-    [titleOf(vm), vm.node, String(vm.vmid)].some(field => field.toLowerCase().includes(query.trim().toLowerCase())));
+    (!term || [titleOf(vm), vm.node, String(vm.vmid)].some(field => field.toLowerCase().includes(term))));
   const busy = Boolean(w.busy);
+
+  function toggleSearch() {
+    if (searching) Keyboard.dismiss();
+    setQuery(searching ? null : '');
+  }
 
   function row(vm: Guest) {
     const name = titleOf(vm);
@@ -56,10 +63,19 @@ function Inventory({ workspace: w, selected, onSelect }: {
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 8 }}>
       <View style={[s.row, { gap: 0 }]}>
-        <Text style={[s.title, { flex: 1, fontSize: 24 }]}>{t('instances')}</Text>
-        <Settings compact disabled={busy} />
-        <IconButton label={t('refresh')} name="refresh" onPress={() => w.refresh()} disabled={busy || w.refreshing} />
-        <IconButton label={t('signOut')} name="logout" onPress={w.signOut} disabled={busy} />
+        {searching ? (
+          <View style={[s.input, { flex: 1, height: 44 }]}>
+            <TextInput autoFocus accessibilityLabel={t('search')} placeholder={t('searchHint')} placeholderTextColor={color.muted}
+              value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
+              style={[s.textInput, { minHeight: 0, paddingVertical: 6, fontSize: 15 }]} />
+            {!!query && <IconButton name="close" label={t('clearSearch')} onPress={() => setQuery('')} />}
+          </View>
+        ) : (
+          <Text style={[s.title, { flex: 1, fontSize: 24 }]}>{t('instances')}</Text>
+        )}
+        <IconButton name="search" label={t(searching ? 'closeSearch' : 'search')} onPress={toggleSearch}
+          tint={searching ? color.orange : undefined} />
+        <Settings compact disabled={busy} onSignOut={w.signOut} />
       </View>
       <View style={[s.row, { marginBottom: 8, minHeight: 36 }]}>
         <Text style={[s.small, { flex: 1 }]} numberOfLines={1}>
@@ -71,13 +87,6 @@ function Inventory({ workspace: w, selected, onSelect }: {
           <Icon name="server" tint={color.orange} size={17} />
           <Text style={[s.label, { color: color.orange }]}>{t('hosts')}</Text>
         </Pressable>}
-      </View>
-      <View style={[s.input, { marginBottom: 14 }]}>
-        <Icon name="search" size={18} />
-        <TextInput accessibilityLabel={t('search')} placeholder={t('searchHint')} placeholderTextColor={color.muted}
-          value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search"
-          style={[s.textInput, { minHeight: 43, fontSize: 15 }]} />
-        {!!query && <IconButton name="close" label={t('clearSearch')} onPress={() => setQuery('')} />}
       </View>
       <View style={[s.row, { gap: 6, paddingBottom: 14 }]}>
         {types.map(type => {
@@ -100,7 +109,11 @@ function Inventory({ workspace: w, selected, onSelect }: {
           <View style={s.center}>
             <Icon name="server" size={34} />
             <Text style={s.hint}>{w.guests.length ? t('noMatch') : w.error ? t('loadFailed') : t('empty')}</Text>
-            <Pressable onPress={() => { setFilter('all'); setQuery(''); void w.refresh(); }}>
+            <Pressable onPress={() => {
+              setFilter('all');
+              if (query) setQuery('');
+              void w.refresh();
+            }}>
               <Text style={[s.label, { color: color.orange, padding: 12 }]}>{t('reload')}</Text>
             </Pressable>
           </View>

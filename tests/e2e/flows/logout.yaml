@@ -1,0 +1,12 @@
+appId: com.pveclient.mobile
+---
+- assertNotVisible: "退出登录"
+- tapOn: "设置"
+- tapOn: "退出登录"
+- assertVisible: "确认退出登录？"
+- tapOn: "取消"
+- assertNotVisible: "确认退出登录？"
+- assertVisible: "设置"
+- tapOn: "退出登录"
+- assertVisible: "确认退出登录？"
+- tapOn: "确认退出"

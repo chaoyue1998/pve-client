@@ -1,6 +1,38 @@
 appId: com.pveclient.mobile
 ---
 - runFlow: flows/login.yaml
+- assertNotVisible: "刷新"
+- swipe:
+    start: "50%,40%"
+    end: "50%,85%"
+    duration: 450
+- waitForAnimationToEnd
+- assertVisible: "Alpha"
+- assertVisible: "Bravo"
+- assertNotVisible: "关闭搜索"
+- assertVisible: "实例"
+- tapOn: "搜索实例"
+- assertVisible: "关闭搜索"
+- assertNotVisible: "实例"
+- assertVisible: "设置"
+- inputText: "Brav"
+- assertVisible: "Bravo"
+- assertNotVisible: "Alpha"
+- takeScreenshot: search-expanded
+- tapOn: "清空搜索"
+- assertVisible: "Alpha"
+- assertVisible: "关闭搜索"
+- assertNotVisible: "实例"
+- tapOn: "关闭搜索"
+- tapOn: "搜索实例"
+- inputText: "Brav"
+- assertNotVisible: "Alpha"
+- tapOn: "关闭搜索"
+- assertNotVisible: "关闭搜索"
+- assertVisible: "实例"
+- assertVisible: "搜索实例"
+- assertVisible: "Alpha"
+- assertVisible: "Bravo"
 - runFlow: flows/alpha.yaml
 - tapOn: "连接控制台"
 - extendedWaitUntil:
@@ -71,5 +103,5 @@ appId: com.pveclient.mobile
 - tapOn: "断开连接"
 - assertVisible: "实例详情"
 - tapOn: "返回列表"
-- tapOn: "退出登录"
+- runFlow: flows/logout.yaml
 - assertVisible: "登录"

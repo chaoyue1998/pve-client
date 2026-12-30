@@ -9,7 +9,17 @@ appId: com.pveclient.mobile
 - assertVisible: "请填写服务器域名或 IP，可附带端口。仅支持 HTTPS。"
 - tapOn:
     id: "language"
+- assertVisible: "设置"
+- assertNotVisible: "退出登录"
+- assertVisible: "语言"
+- assertNotVisible: "English"
+- tapOn:
+    id: "language-picker"
 - tapOn: "English"
+- assertVisible: "Settings"
+- assertVisible: "English"
+- assertNotVisible: "简体中文"
+- tapOn: "Cancel"
 - assertVisible: "Sign in"
 - assertNotVisible: "登录"
 - assertVisible: 'Enter a hostname or IP address with an optional port\. Only HTTPS is supported\.'
@@ -44,6 +54,7 @@ appId: com.pveclient.mobile
       - tapOn: "以后|Not Now|Later"
 - assertVisible: "Alpha"
 - assertVisible: "Hosts"
+- assertNotVisible: "Sign out"
 - assertVisible: "Instances"
 - takeScreenshot: inventory-en
 - tapOn: "Alpha"
@@ -66,17 +77,38 @@ appId: com.pveclient.mobile
 - assertVisible: "Settings"
 - assertVisible: "Language"
 - assertVisible: "Check for updates"
+- tapOn: "Sign out"
+- assertVisible: "Sign out[?]"
+- assertVisible: "Confirm sign out"
+- tapOn: "Cancel"
+- assertNotVisible: "Sign out[?]"
+- assertVisible: "Sign out"
+- assertVisible: "English"
+- tapOn:
+    id: "language-picker"
 - tapOn: "简体中文"
+- assertVisible: "设置"
+- assertVisible: "简体中文"
+- assertNotVisible: "English"
+- tapOn: "取消"
 - assertVisible: "宿主机"
 - runFlow: flows/alpha.yaml
 - tapOn: "返回列表"
 - tapOn:
     id: "language"
+- tapOn:
+    id: "language-picker"
 - tapOn: "English"
+- tapOn: "Cancel"
 - assertVisible: "Hosts"
 - tapOn:
     id: "language"
+- tapOn:
+    id: "language-picker"
 - tapOn: "System default"
+- assertVisible: "设置"
+- assertNotVisible: "English"
+- tapOn: "取消"
 - assertVisible: "宿主机"
-- tapOn: "退出登录"
+- runFlow: flows/logout.yaml
 - assertVisible: "登录"

@@ -6,16 +6,20 @@ import { chooseLanguage, type Language, languagePreference } from '@/lib/i18n';
 import { checkForUpdates, currentVersion } from '@/lib/updates';
 import { color, Icon, styles as s } from './ui';
 
-export function Settings({ compact, disabled }: { compact?: boolean; disabled?: boolean }) {
+export function Settings({ compact, disabled, onSignOut }: {
+  compact?: boolean; disabled?: boolean; onSignOut?: () => void;
+}) {
   const { t } = useTranslation();
-  const [selection, setSelection] = useState<Language>();
+  const [panel, setPanel] = useState<'closed' | 'settings' | 'languages'>('closed');
   const [checking, setChecking] = useState(false);
+  const expanded = panel === 'languages';
+  const selection = languagePreference();
   const labels = {
     system: t('system'),
     zh: t('languageName', { lng: 'zh' }),
     en: t('languageName', { lng: 'en' }),
   };
-  const close = () => setSelection(undefined);
+  const close = () => setPanel('closed');
 
   async function check() {
     setChecking(true);
@@ -27,7 +31,7 @@ export function Settings({ compact, disabled }: { compact?: boolean; disabled?: 
   }
 
   function choose(option: Language) {
-    close();
+    setPanel('settings');
     try {
       chooseLanguage(option);
     } catch {
@@ -37,20 +41,29 @@ export function Settings({ compact, disabled }: { compact?: boolean; disabled?: 
 
   return <>
     <Pressable testID="language" accessibilityRole="button" accessibilityLabel={t('settings')} disabled={disabled}
-      onPress={() => { Keyboard.dismiss(); setSelection(languagePreference()); }}
+      onPress={() => { Keyboard.dismiss(); setPanel('settings'); }}
       style={({ pressed }) => [s.row, { minHeight: 44, minWidth: 44, justifyContent: 'center', gap: 6 },
         (pressed || disabled) && s.dim]}>
       <Icon name="settings" size={compact ? 20 : 17} />
       {!compact && <Text style={s.hint}>{t('settings')}</Text>}
     </Pressable>
-    <Modal transparent visible={!!selection} animationType="fade" onRequestClose={close}>
+    <Modal transparent visible={panel !== 'closed'} animationType="fade" onRequestClose={close}>
       <View style={[s.center, { backgroundColor: '#000a' }]}>
         <Pressable accessible={false} onPress={close} style={StyleSheet.absoluteFill} />
         <ScrollView style={{ width: '100%', maxWidth: 340, flexGrow: 0, borderRadius: 20, backgroundColor: color.surface }}
           contentContainerStyle={{ padding: 20 }}>
           <Text style={[s.name, { marginBottom: 16 }]}>{t('settings')}</Text>
-          <Text style={s.hint}>{t('language')}</Text>
-          {(['system', 'zh', 'en'] as const).map(option => {
+          <Pressable testID="language-picker" accessibilityRole="button" accessibilityLabel={t('language')}
+            accessibilityValue={{ text: labels[selection] }} accessibilityState={{ expanded }}
+            onPress={() => setPanel(expanded ? 'settings' : 'languages')}
+            style={({ pressed }) => [s.row, { minHeight: 48 }, pressed && s.dim]}>
+            <Text style={[s.label, { flex: 1 }]}>{t('language')}</Text>
+            {!expanded && <Text style={s.hint}>{labels[selection]}</Text>}
+            <View style={expanded && { transform: [{ rotate: '180deg' }] }}>
+              <Icon name="down" size={16} />
+            </View>
+          </Pressable>
+          {expanded && (['system', 'zh', 'en'] as const).map(option => {
             const selected = option === selection;
             return <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: selected }}
               accessibilityLabel={labels[option]} onPress={() => choose(option)}
@@ -69,6 +82,13 @@ export function Settings({ compact, disabled }: { compact?: boolean; disabled?: 
                 {currentVersion && <Text style={s.hint}>{t('currentVersion', { current: currentVersion })}</Text>}
               </View>
               <Icon name="refresh" />
+            </Pressable>}
+          {onSignOut &&
+            <Pressable accessibilityRole="button" accessibilityLabel={t('signOut')} onPress={onSignOut} disabled={disabled}
+              style={({ pressed }) => [s.row, { borderTopWidth: 1, borderTopColor: color.line, marginTop: 8,
+                minHeight: 48 }, (pressed || disabled) && s.dim]}>
+              <Text style={[s.label, { flex: 1, color: color.red }]}>{t('signOut')}</Text>
+              <Icon name="logout" tint={color.red} />
             </Pressable>}
           <Pressable accessibilityRole="button" onPress={close} style={{ paddingTop: 16, paddingBottom: 6 }}>
             <Text style={[s.label, { textAlign: 'center' }]}>{t('cancel')}</Text>

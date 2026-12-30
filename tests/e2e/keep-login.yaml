@@ -36,7 +36,7 @@ appId: com.pveclient.mobile
     timeout: 30000
 - assertVisible: "Bravo"
 - assertNotVisible: "登录"
-- tapOn: "退出登录"
+- runFlow: flows/logout.yaml
 - assertVisible: '.*127\.0\.0\.1:18443.*'
 - assertVisible: "demo@pve"
 - scrollUntilVisible:

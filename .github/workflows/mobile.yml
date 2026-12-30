@@ -96,9 +96,6 @@ jobs:
   ios:
     needs: check
     if: inputs.platform != 'android'
-    env:
-      EXPO_PRECOMPILED_FLAVOR: release
-      COCOAPODS_DISABLE_STATS: '1'
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
@@ -110,27 +107,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx expo prebuild --platform ios --no-install
-      - run: pod install
-        working-directory: ios
-      - name: Build unsigned IPA
-        run: |
-          set -euo pipefail
-          xcodebuild -workspace ios/PVEClient.xcworkspace -scheme PVEClient -configuration Release \
-            -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/build" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-          app="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/PVEClient.app"
-          test -s "$app/PVEClient"
-          test -s "$app/main.jsbundle"
-          test -d "$app/GhosttyTerminal.bundle"
-          mkdir Payload
-          mv "$app" Payload/
-          ditto -c -k --norsrc --keepParent Payload PVEClient-unsigned.ipa
-          unzip -Z1 PVEClient-unsigned.ipa | grep -Fx 'Payload/PVEClient.app/main.jsbundle'
+      - run: npm run build:ipa
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: PVEClient-iphoneos
-          path: PVEClient-unsigned.ipa
+          path: dist/ios/PVEClient-unsigned.ipa
           if-no-files-found: error
           compression-level: 0
 

@@ -53,6 +53,7 @@
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "build:ipa": "bash scripts/build-ipa.sh",
     "web": "expo start --web",
     "lint": "expo lint"
   },

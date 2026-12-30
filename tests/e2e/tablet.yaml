@@ -30,5 +30,5 @@ appId: com.pveclient.mobile
 - assertVisible: "Bravo"
 - runFlow: flows/bravo.yaml
 - assertNotVisible: '.*192\.0\.2\.101.*'
-- tapOn: "退出登录"
+- runFlow: flows/logout.yaml
 - assertVisible: "登录"

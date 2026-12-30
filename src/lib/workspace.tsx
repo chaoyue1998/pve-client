@@ -133,6 +133,8 @@ function useWorkspaceState(client: Pve, logout: (notice?: Problem) => void) {
     const controller = new AbortController();
     pending.current = controller;
     try {
+      const confirmed = await confirmAction(t('signOutQuestion'), t('signOutHint'), t('confirmSignOut'), true);
+      if (!confirmed || controller.signal.aborted) return;
       await forgetPassword();
       if (!controller.signal.aborted) logout();
     } catch {

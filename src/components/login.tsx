@@ -133,12 +133,15 @@ export function Login({ onLogin, notice }: { onLogin: (pve: Pve) => void; notice
 
   return (
     <SafeAreaView style={s.fill}>
+      <View style={{ alignSelf: 'flex-end', marginTop: 8, marginRight: 16 }}>
+        <Settings compact disabled={busy} />
+      </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView {...form.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{
-          flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 26, paddingHorizontal: 26,
+          flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 26, paddingHorizontal: 26,
         }}>
           <View style={{ width: '100%', maxWidth: wide ? Math.min(width - 88, 900) : 420, flexDirection: wide ? 'row' : 'column',
-            alignItems: 'center', gap: wide ? 46 : 14 }}>
+            alignItems: 'center', gap: wide ? 46 : 24 }}>
             <View style={{ width: wide ? '40%' : '100%', alignItems: 'center', gap: 6 }}>
               <Image source={require('../../assets/pve-mark.png')} style={{ width: wide ? 210 : 132,
                 height: wide ? 210 : 132, marginVertical: wide ? -20 : -14 }} />
@@ -146,7 +149,6 @@ export function Login({ onLogin, notice }: { onLogin: (pve: Pve) => void; notice
                 PVE <Text style={{ fontWeight: '400' }}>Client</Text>
               </Text>
               <Text style={s.hint}>{t('intro')}</Text>
-              <Settings disabled={busy} />
             </View>
             <View style={{ width: wide ? undefined : '100%', flex: wide ? 1 : undefined, maxWidth: 450, gap: 19 }}>
               <Field {...form.field} testID="server" icon="server" label={t('server')} keyboardType="url" placeholder="192.168.1.10:8006"
@@ -173,10 +175,6 @@ export function Login({ onLogin, notice }: { onLogin: (pve: Pve) => void; notice
                 </Pressable>
                 {error != null && <Text accessibilityRole="alert" style={[s.warning, { marginBottom: 10 }]}>{message(t, error)}</Text>}
                 <Primary label={t('signIn')} onPress={submit} busy={busy} />
-              </View>
-              <View style={[s.row, { justifyContent: 'center', gap: 6 }]}>
-                <Icon name="secure" size={16} />
-                <Text style={[s.small, { flexShrink: 1 }]}>{t('loginHint')}</Text>
               </View>
             </View>
           </View>

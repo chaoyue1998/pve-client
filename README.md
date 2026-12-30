@@ -58,3 +58,14 @@ To power down or restart a node, choose **Shut down host** or **Restart host**, 
 - **No IP address detected** — Enter the address manually in SSH. For QEMU VMs, make sure the Guest Agent is enabled and running and your account can query it.
 - **SSH fails** — Check that the machines allow password authentication. Direct connections require access to the instance’s SSH port. Via PVE requires access to the PVE host’s SSH port. The host must allow SSH forwarding and be able to reach the instance. If only the PVE web interface is reachable, try **Node shell**.
 - **You can sign in but the console won’t open** — Check your console permissions. If you use a reverse proxy, make sure it supports WebSocket connections.
+
+## Build an unsigned IPA locally
+
+On a Mac with Xcode, CocoaPods, and Node.js installed, run these commands from the project root.
+
+```sh
+npm ci
+npm run build:ipa
+```
+
+The build writes `dist/ios/PVEClient-unsigned.ipa` and keeps a timestamped backup of the previous IPA in the same directory. Sign the new IPA before installing it on your iPhone or iPad.
