@@ -18,6 +18,8 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const dtachClear = encoder.encode('\x1b[H\x1b[J');
 const dtachExit = '\x1eEXIT\x1e';
+const headerHeight = 52;
+const minTerminalHeight = 60;
 let nextShell = 0;
 
 function inputFrame(data: string | Uint8Array) {
@@ -33,6 +35,8 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
   node: string; container?: Guest;
 }) {
   const { t } = useTranslation();
+  const [compact, setCompact] = useState(false);
+  const subtitle = container ? `LXC ${container.vmid}` : t('nodeShell');
   const [attempt, retry] = useState(0);
   const [screen, resetScreen] = useState(0);
   const [error, setError] = useState<Problem>();
@@ -194,30 +198,37 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
   return (
     <SafeAreaView style={s.fill}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View style={[s.row, { minHeight: 52, paddingHorizontal: 6 }]}>
-          <IconButton name="back" label={t('disconnect')} onPress={() => router.back()} />
-          <Text style={[s.name, { flex: 1 }]} numberOfLines={1}>
-            {container ? `${titleOf(container)} · LXC ${container.vmid}` : node + ' · ' + t('nodeShell')}
-          </Text>
-          {ready && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>{t('connected')}</Text>}
-        </View>
-        <View style={{ flex: 1, display: error == null ? 'flex' : 'none' }}>
-          <Terminal key={screen} ref={terminal} ready={ready} onInput={data => send.current(inputFrame(data))} onResize={(cols, rows) => {
-            size.current = { cols, rows };
-            send.current(encoder.encode(`1:${cols}:${rows}:`));
-          }} />
-        </View>
-        {error != null && <View style={s.center}>
-          <Text accessibilityRole="alert" style={s.warning}>{message(t, error)}</Text>
-          <View style={{ width: 180 }}>
-            <Primary label={t(error === 'containerExpired' ? 'newShell' : 'reconnect')}
-              onPress={() => {
-                if (!session.current) resetScreen(attempt + 1);
-                setError(undefined);
-                retry(attempt + 1);
-              }} />
+        <View style={{ flex: 1, flexDirection: compact ? 'row' : 'column' }}
+          onLayout={({ nativeEvent: { layout } }) => setCompact(layout.height < headerHeight + minTerminalHeight)}>
+          <View style={[s.row, { minHeight: headerHeight, paddingHorizontal: 6 }, compact && { width: 180, gap: 0 }]}>
+            <IconButton name="back" label={t('disconnect')} onPress={() => router.back()} />
+            <View style={[{ flex: 1 }, compact ? { gap: 4 } : s.row]}>
+              <Text style={[s.name, !compact && { flex: 1 }]} numberOfLines={1}>
+                {container ? titleOf(container) : node}
+                {!compact && ' · ' + subtitle}
+              </Text>
+              {compact && <Text style={s.small}>{subtitle}</Text>}
+              {ready && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>{t('connected')}</Text>}
+            </View>
           </View>
-        </View>}
+          <View style={{ flex: 1, minHeight: compact ? 0 : minTerminalHeight, display: error == null ? 'flex' : 'none' }}>
+            <Terminal key={screen} ref={terminal} ready={ready} onInput={data => send.current(inputFrame(data))} onResize={(cols, rows) => {
+              size.current = { cols, rows };
+              send.current(encoder.encode(`1:${cols}:${rows}:`));
+            }} />
+          </View>
+          {error != null && <View style={s.center}>
+            <Text accessibilityRole="alert" style={s.warning}>{message(t, error)}</Text>
+            <View style={{ width: 180 }}>
+              <Primary label={t(error === 'containerExpired' ? 'newShell' : 'reconnect')}
+                onPress={() => {
+                  if (!session.current) resetScreen(attempt + 1);
+                  setError(undefined);
+                  retry(attempt + 1);
+                }} />
+            </View>
+          </View>}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
