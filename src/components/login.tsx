@@ -21,7 +21,7 @@ export function Login({ onLogin, notice }: { onLogin: (pve: Pve) => void; notice
   const { width, height } = useWindowDimensions();
   const wide = width >= 760 && height >= 480;
   const [host, setHost] = useState(previewAddress ?? '');
-  const [user, setUser] = useState(previewUser ?? '');
+  const [user, setUser] = useState(previewUser || 'root@pam');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [mode, setMode] = useState<Mode>(previewAddress ? 'manual' : 'startup');
