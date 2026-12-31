@@ -2,7 +2,7 @@
   "expo": {
     "name": "PVE Client",
     "slug": "pve_client",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "orientation": "default",
     "icon": "./assets/pve.png",
     "scheme": "pveclient",
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.pveclient.mobile",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/pve-foreground.png"
@@ -26,7 +26,19 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-font", { "android": { "fonts": ["./assets/fonts/IosevkaFixed-Regular.ttf"] } }],
+      ["expo-font", {
+        "android": {
+          "fonts": [{
+            "fontFamily": "JetBrains Mono",
+            "fontDefinitions": [
+              { "path": "./assets/fonts/JetBrainsMono.ttf", "weight": 400 },
+              { "path": "./assets/fonts/JetBrainsMono.ttf", "weight": 700 },
+              { "path": "./assets/fonts/JetBrainsMono-Italic.ttf", "weight": 400, "style": "italic" },
+              { "path": "./assets/fonts/JetBrainsMono-Italic.ttf", "weight": 700, "style": "italic" }
+            ]
+          }]
+        }
+      }],
       ["expo-splash-screen", {
         "backgroundColor": "#000000",
         "image": "./assets/pve-mark.png",
