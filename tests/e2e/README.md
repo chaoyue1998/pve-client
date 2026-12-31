@@ -120,6 +120,8 @@ adb -s "$DEVICE" reverse --remove tcp:12223
 
 Android 和 iOS 均需启用软键盘。点按 SSH、节点 Shell 或 LXC 终端时，键盘上方应只显示 Ghostty 原生快捷栏。点按 ⌃（Control）再输入 c 或 d，分别发送 Ctrl+C 或 Ctrl+D。
 
+在安卓平板上使用豆包输入法的停靠键盘，打开中文界面的测试终端，等提示符出现并唤起键盘。运行 `maestro --device "$DEVICE" test tests/e2e/terminal-rotation.yaml`。对照三轮横竖屏截图，快捷栏底边应紧贴键盘顶边，终端正文应填满快捷栏上方的可用区域，提示符不应变成问号。再收起键盘并重新打开，核对快捷栏随键盘消失和恢复。分别在 LXC、节点 Shell 和 SSH 会话中验证。
+
 Android 和 iOS 的节点 Shell 流程都会在连接后回到主屏幕 8 秒，再返回原终端。核对返回后仍显示“已连接”，Ctrl+C 有回显，服务端记录只有一次 Shell 登录。真机复测时不要挂载调试器，模拟器可能在进程挂起后仍保留连接。
 
 ## 通过节点 Shell 进入 LXC 容器

@@ -166,7 +166,8 @@ export function Browser({ workspace, detail, target }: {
           <Inventory workspace={workspace} selected={selected} onSelect={select} />
         </View>}
         {target ? (
-          <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding"
+            enabled={process.env.EXPO_OS !== 'android' || target.mode !== 'ssh' || !connected}>
             <View style={[s.row, { paddingHorizontal: 6, minHeight: height < 500 ? 44 : 55 }]}>
               <IconButton name="back" label={t('disconnect')} onPress={close} />
               <View style={{ flex: 1 }}>

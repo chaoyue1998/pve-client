@@ -1,0 +1,21 @@
+appId: com.pveclient.mobile
+---
+- assertVisible: "已连接"
+- assertVisible: "Control"
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- evalScript: ${output.round = 0}
+- repeat:
+    times: 3
+    commands:
+      - evalScript: ${output.round = output.round + 1}
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - assertVisible: "已连接"
+      - assertVisible: "Control"
+      - takeScreenshot: terminal-landscape-${output.round}
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible: "已连接"
+      - assertVisible: "Control"
+      - takeScreenshot: terminal-portrait-${output.round}

@@ -197,7 +197,7 @@ export function NodeShell({ node, container, client, logout }: Pick<WorkspaceSta
 
   return (
     <SafeAreaView style={s.fill}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" enabled={process.env.EXPO_OS !== 'android'}>
         <View style={{ flex: 1, flexDirection: compact ? 'row' : 'column' }}
           onLayout={({ nativeEvent: { layout } }) => setCompact(layout.height < headerHeight + minTerminalHeight)}>
           <View style={[s.row, { minHeight: headerHeight, paddingHorizontal: 6 }, compact && { width: 180, gap: 0 }]}>
