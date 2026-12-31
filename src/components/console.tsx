@@ -120,13 +120,6 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
           <ActivityIndicator color={color.orange} /><Text style={s.hint}>{t('actions.console')}…</Text>
         </View>}
       </View>
-      {online && trackpad && <View style={[s.row, { paddingHorizontal: 12 }]}>
-        <Text style={[s.small, { flex: 1 }]}>{t('trackpadHint')}</Text>
-        <Pressable accessibilityRole="button" onPress={() => inject('rightClick')}
-          style={[s.key, { marginVertical: 4 }]}>
-          <Text style={s.label}>{t('rightClick')}</Text>
-        </Pressable>
-      </View>}
       {online && <View style={[s.row, { paddingLeft: 6, gap: 0 }]}>
         <TextInput ref={keyboard} style={{ width: 1, height: 1, position: 'absolute', opacity: 0 }}
           accessibilityLabel={t('consoleKeyboard')} autoCorrect={false} autoCapitalize="none" autoComplete="off"
@@ -141,6 +134,10 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
           tint={trackpad ? color.orange : color.dim}
           onPress={() => setTrackpad(value => !value)} />
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}>
+          {trackpad && <Pressable accessibilityRole="button" onPress={() => inject('rightClick')}
+            style={[s.key, { alignSelf: 'center' }]}>
+            <Text style={s.label}>{t('rightClick')}</Text>
+          </Pressable>}
           <KeyBar keys={['Esc', 'Tab', 'Enter', '←', '↑', '↓', '→', 'Del', 'Ctrl+Alt+Del']}
             onKey={key => inject('key', key)} />
         </ScrollView>

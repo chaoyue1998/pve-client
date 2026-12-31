@@ -5,9 +5,14 @@ appId: com.pveclient.mobile
 - tapOn: "节点"
 - assertVisible: "lab"
 - assertVisible: "spare"
-- assertNotVisible: "重启"
-- assertNotVisible: "关机"
-- tapOn: "lab"
+- assertVisible: "在线"
+- assertVisible: "离线"
+- assertVisible: ".*CPU.*"
+- assertVisible: ".*内存.*"
+- assertVisible: ".*运行时间.*"
+- assertNotVisible:
+    text: ".*CPU.*|.*内存.*|.*运行时间.*|节点 Shell|重启|关机"
+    below: "spare"
 - assertNotVisible: "运行中及其他未停止的实例"
 - assertNotVisible: "操作将影响.*"
 - assertNotVisible: ".*Alpha.*"
@@ -30,12 +35,16 @@ appId: com.pveclient.mobile
 - runFlow: flows/host-confirm.yaml
 - tapOn: "确认重启"
 - assertVisible: "重启请求已提交"
+- assertNotVisible: "节点 Shell"
+- assertNotVisible: "重启"
 - assertNotVisible: "关机"
 - takeScreenshot: host-reboot-submitted
 
-- tapOn: "lab"
+- tapOn: "刷新节点"
 - assertNotVisible: ".*Alpha.*"
+- assertVisible: ".*运行时间.*"
 - assertVisible: "节点 Shell"
+- assertVisible: "重启"
 - tapOn: "关机"
 - assertVisible: "关闭节点 lab？"
 - runFlow: flows/host-confirm.yaml
@@ -50,5 +59,14 @@ appId: com.pveclient.mobile
 - runFlow: flows/host-confirm.yaml
 - tapOn: "确认关机"
 - assertVisible: "关机请求已提交"
+- assertNotVisible: "节点 Shell"
 - assertNotVisible: "重启"
+- assertNotVisible: "关机"
 - takeScreenshot: host-shutdown-submitted
+
+- tapOn: "刷新节点"
+- assertVisible:
+    text: "离线"
+    index: 1
+- assertNotVisible: "在线"
+- assertNotVisible: ".*CPU.*|.*内存.*|.*运行时间.*|节点 Shell|重启|关机"

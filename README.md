@@ -34,7 +34,7 @@ Two-factor authentication and single sign-on are unsupported. **Stay signed in**
 | Use a VM’s desktop | Tap **Open console**, then use the mouse icon to switch between trackpad and direct touch. |
 | Connect to a VM over SSH | Choose **Direct** or **Via PVE**. The app fills in the detected IP address. Verify both host fingerprints the first time you use a jump host. |
 | Open an LXC shell | Open the container and tap **One-tap login**. If it’s stopped, confirm startup to connect. |
-| Open a node shell | Under **Nodes**, expand an online node and tap **Node shell**. This requires `Sys.Console` permission. |
+| Open a node shell | Open **Nodes** and tap **Node shell** on an online node. This requires `Sys.Console` permission. |
 
 **Resume an LXC shell after locking your screen.** On nodes with `dtach`, each one-tap login opens a private session. Keep the terminal page open so the app can try to reattach when you return. Output produced while disconnected is lost. Exiting the shell or closing the page while connected ends the session. Once the node detects a detach, it cleans up the session after about 15 minutes without a client. If the OS terminates the app or the node lacks `dtach`, open a new shell.
 

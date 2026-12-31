@@ -7,6 +7,7 @@ appId: com.pveclient.mobile
     visible: "已连接"
     timeout: 15000
 - assertVisible: "直接触摸模式"
+- assertNotVisible: ".*滑动移光标.*"
 - assertVisible: "右键"
 - waitForAnimationToEnd
 - swipe:
@@ -59,9 +60,11 @@ appId: com.pveclient.mobile
 - tapOn: "返回列表"
 - runFlow: flows/star.yaml
 - tapOn: "节点"
-- tapOn: "spare"
-- assertNotVisible: "节点 Shell"
-- tapOn: "lab"
+- assertVisible: "lab"
+- assertVisible: "spare"
+- assertNotVisible:
+    text: "节点 Shell"
+    below: "spare"
 - tapOn: "节点 Shell"
 - assertVisible: "已连接"
 - assertNotVisible: "SSH 登录"

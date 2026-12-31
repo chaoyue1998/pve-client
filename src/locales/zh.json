@@ -147,7 +147,6 @@
   "trackpad": "触控板模式",
   "directTouch": "直接触摸模式",
   "rightClick": "右键",
-  "trackpadHint": "滑动移光标，轻点或双击，长按拖拽。双指轻点右键，滑动滚屏。",
   "viaJump": "经 PVE 跳转",
   "directSsh": "直连",
   "jumpHint": "手机先通过 SSH 登录节点，再连接内网实例。请分别填写两台机器的 SSH 账号和密码。",

@@ -147,7 +147,6 @@
   "trackpad": "Trackpad mode",
   "directTouch": "Direct touch mode",
   "rightClick": "Right click",
-  "trackpadHint": "Slide to move. Tap or double-tap to click. Hold to drag. Tap with two fingers to right-click or slide to scroll.",
   "viaJump": "Via PVE",
   "directSsh": "Direct",
   "jumpHint": "Connect to the PVE node over SSH, then to the private instance. Enter each machine’s SSH credentials separately.",

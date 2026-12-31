@@ -22,7 +22,6 @@ function affected(t: TFunction, host: Host) {
 export function Hosts({ client, logout, openShell }: Pick<WorkspaceState, 'client' | 'logout' | 'openShell'>) {
   const { t } = useTranslation();
   const [hosts, setHosts] = useState<Host[]>([]);
-  const [expanded, setExpanded] = useState<string>();
   const [pending, setPending] = useState<Pending>();
   const [notice, setNotice] = useState<HostAction>();
   const [error, setError] = useState<{ problem: Problem; sent: boolean }>();
@@ -58,7 +57,6 @@ export function Hosts({ client, logout, openShell }: Pick<WorkspaceState, 'clien
       sent = true;
       await client.hostPower(host.node, action);
       if (!active.current) return;
-      setExpanded(undefined);
       setNotice(action);
     } catch (err) {
       if (!active.current) return;
@@ -94,15 +92,10 @@ export function Hosts({ client, logout, openShell }: Pick<WorkspaceState, 'clien
         </View>}
         {!hosts.length && !busy && !error && <Text style={s.hint}>{t('noHosts')}</Text>}
         {hosts.map(host => {
-          const open = expanded === host.node;
           const online = host.status === 'online';
           return (
-            <View key={host.node} style={[h.card, open && { borderColor: color.orange }]}>
-              <Pressable accessibilityRole="button" accessibilityLabel={host.node} accessibilityState={{ expanded: open }}
-                disabled={busy} onPress={() => {
-                  setExpanded(open ? undefined : host.node);
-                  if (!open) void refresh();
-                }} style={[s.row, { minHeight: 74 }]}>
+            <View key={host.node} style={h.card}>
+              <View style={[s.row, { minHeight: 74 }]}>
                 <Icon name="server" size={25} tint={color.orange} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={s.name}>{host.node}</Text>
@@ -111,9 +104,8 @@ export function Hosts({ client, logout, openShell }: Pick<WorkspaceState, 'clien
                 <Text style={[s.hint, online && { color: color.green }]}>
                   {online ? t('online') : host.status === 'offline' ? t('offline') : t('unknownStatus')}
                 </Text>
-                <Icon name={open ? 'close' : 'forward'} size={16} />
-              </Pressable>
-              {open && online && <View style={{ gap: 14, paddingBottom: 16 }}>
+              </View>
+              {online && !notice && <View style={{ gap: 14, paddingBottom: 16 }}>
                 <Resources vm={host} running />
                 <Pressable accessibilityRole="button" accessibilityLabel={t('nodeShell')} disabled={busy}
                   onPress={() => { openShell(host.node); router.push('/session'); }}

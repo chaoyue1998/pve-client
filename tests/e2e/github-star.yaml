@@ -10,7 +10,7 @@ appId: com.pveclient.mobile
 - assertVisible: "实例"
 - assertNotVisible: "支持 PVE Client"
 - tapOn: "节点"
-- tapOn: "lab"
+- assertVisible: "lab"
 - tapOn: "节点 Shell"
 - extendedWaitUntil:
     visible: "已连接"
