@@ -16,6 +16,7 @@ export function Terminal({ ref, ready, onInput, onResize }: {
   return (
     <View style={{ flex: 1 }}>
       <TerminalView ref={ref} style={{ flex: 1 }} theme={theme}
+        fontFamily={process.env.EXPO_OS === 'android' ? 'IosevkaFixed-Regular' : undefined}
         onInput={e => { if (ready) onInput(toByteArray(e.nativeEvent.data)); }}
         onResize={({ nativeEvent: { cols, rows } }) => {
           if (cols > 0 && rows > 0) onResize(cols, rows);

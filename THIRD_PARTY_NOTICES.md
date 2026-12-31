@@ -54,6 +54,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Iosevka Fixed
+
+The Android terminal bundles [Iosevka Fixed Regular 34.10.0](https://github.com/be5invis/Iosevka/releases/tag/v34.10.0), copyright (c) 2015–2026 Renzhi Li (Belleve Invis). The bundled font retains the original character coverage and omits unused stylistic variants. The [SIL Open Font License 1.1](https://github.com/be5invis/Iosevka/blob/v34.10.0/LICENSE.md) is included in the font metadata.
+
 ## noVNC
 
 Copyright (C) 2022 The noVNC authors. The noVNC core is licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). PVE Client bundles a minified copy. Download the [unminified noVNC 1.7.0 source package](https://registry.npmjs.org/@novnc/novnc/-/novnc-1.7.0.tgz), including AUTHORS, LICENSE.txt and the original license notices. The application integration is in [console/viewer.js](console/viewer.js).
