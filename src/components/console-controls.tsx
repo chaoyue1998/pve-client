@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { clamp, cubicBezier, Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue,
   withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -88,18 +88,20 @@ function FullscreenControls({ header, toolbar, zoomButton, keyboardButton, typin
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       {open && <Animated.View {...fade} {...touches} style={[c.overlay, { top: 0 }]}>{header}</Animated.View>}
       {(open || typing) && <Animated.View {...fade} {...touches} style={[c.overlay, { bottom: 0 }]}>{toolbar}</Animated.View>}
-      <GestureHandlerRootView pointerEvents="box-none" style={c.area} onLayout={e => setArea(e.nativeEvent.layout)}>
-        {area.width > 0 && <GestureDetector gesture={pan}>
-          <Animated.View style={[c.capsule, position, { opacity: idle ? 0.35 : 1,
-            transitionProperty: 'opacity', transitionDuration: idle ? 150 : 0,
-            transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1) }]}>
-            {zoomButton}
-            <IconButton name="more" label={t(open ? 'hideToolbars' : 'showToolbars')}
-              tint={open ? color.orange : color.text} onPress={() => setOpen(!open)} />
-            {keyboardButton}
-          </Animated.View>
-        </GestureDetector>}
-      </GestureHandlerRootView>
+      <View pointerEvents="box-none" style={c.area} onLayout={e => setArea(e.nativeEvent.layout)}>
+        {area.width > 0 && <Animated.View style={[c.capsule, position, { opacity: idle ? 0.35 : 1,
+          transitionProperty: 'opacity', transitionDuration: idle ? 150 : 0,
+          transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1) }]}>
+          <GestureDetector gesture={pan}>
+            <View>
+              {zoomButton}
+              <IconButton name="more" label={t(open ? 'hideToolbars' : 'showToolbars')}
+                tint={open ? color.orange : color.text} onPress={() => setOpen(!open)} />
+              {keyboardButton}
+            </View>
+          </GestureDetector>
+        </Animated.View>}
+      </View>
     </View>
   );
 }

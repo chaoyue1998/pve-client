@@ -6,18 +6,19 @@ appId: com.pveclient.mobile
 - runFlow: flows/alpha.yaml
 - tapOn: "连接控制台"
 - extendedWaitUntil:
-    visible: "已连接"
+    visible: "断开"
     timeout: 15000
 - assertVisible: "Bravo"
 - setOrientation: LANDSCAPE_LEFT
 - waitForAnimationToEnd
-- assertVisible: "已连接"
+- assertVisible: "断开"
 - assertVisible: "Bravo"
 - assertNotVisible: "显示工具栏"
 - takeScreenshot: tablet-landscape
 - tapOn: "全屏"
 - assertNotVisible: "Bravo"
-- assertNotVisible: "断开连接"
+- assertNotVisible: "返回详情"
+- assertNotVisible: "断开"
 - assertNotVisible: "Tab"
 - assertVisible: "显示工具栏"
 - assertVisible: "键盘"
@@ -30,19 +31,21 @@ appId: com.pveclient.mobile
     point: "50%,50%"
 - tapOn: "显示工具栏"
 - assertVisible: "隐藏工具栏"
-- assertVisible: "断开连接"
+- assertVisible: "返回详情"
+- assertVisible: "断开"
 - tapOn: "Tab"
 - extendedWaitUntil:
     notVisible: "Tab"
     timeout: 6000
-- assertNotVisible: "断开连接"
+- assertNotVisible: "返回详情"
+- assertNotVisible: "断开"
 - assertVisible: "显示工具栏"
 - waitForAnimationToEnd
 - takeScreenshot: console
 - setOrientation: PORTRAIT
 - tapOn: "显示工具栏"
-- assertVisible: "已连接"
-- tapOn: "断开连接"
+- assertVisible: "返回详情"
+- tapOn: "断开"
 - assertVisible: "实例详情"
 - assertNotVisible: "显示工具栏"
 - assertNotVisible: "支持 PVE Client"

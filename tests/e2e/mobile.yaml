@@ -36,8 +36,11 @@ appId: com.pveclient.mobile
 - runFlow: flows/alpha.yaml
 - tapOn: "连接控制台"
 - extendedWaitUntil:
-    visible: "已连接"
+    visible: "断开"
     timeout: 15000
+- assertVisible: "返回详情"
+- assertVisible: "全屏"
+- assertNotVisible: "已连接"
 - waitForAnimationToEnd
 - takeScreenshot: console-initial
 - tapOn:
@@ -45,7 +48,7 @@ appId: com.pveclient.mobile
 - tapOn: "Tab"
 - waitForAnimationToEnd
 - takeScreenshot: console
-- tapOn: "断开连接"
+- tapOn: "断开"
 - assertVisible: "实例详情"
 - assertNotVisible: "支持 PVE Client"
 - tapOn: "返回列表"
@@ -61,7 +64,7 @@ appId: com.pveclient.mobile
 - tapOn: "直连"
 - tapOn: "启动并连接"
 - runFlow: flows/lxc-direct.yaml
-- tapOn: "断开连接"
+- tapOn: "返回详情"
 - assertVisible: "实例详情"
 - assertVisible: "运行中"
 - assertVisible: '.*192\.0\.2\.102.*'
@@ -98,13 +101,15 @@ appId: com.pveclient.mobile
 - pressKey: enter
 - tapOn: "信任并连接"
 - extendedWaitUntil:
-    visible: "已连接"
+    visible: "断开"
     timeout: 15000
+- assertVisible: "返回详情"
+- assertNotVisible: "已连接"
 - runFlow: flows/ctrl-c.yaml
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: terminal
-- tapOn: "断开连接"
+- tapOn: "断开"
 - assertVisible: "实例详情"
 - tapOn: "返回列表"
 - runFlow: flows/logout.yaml

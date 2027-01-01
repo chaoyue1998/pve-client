@@ -10,6 +10,6 @@ appId: com.pveclient.mobile
 - assertVisible: '.*192\.0\.2\.101.*'
 - assertVisible: "连接控制台"
 - assertVisible: "SSH"
-- assertNotVisible: "断开连接"
+- assertNotVisible: "断开(连接)?"
 - assertNotVisible: "已连接"
 - takeScreenshot: alpha-details

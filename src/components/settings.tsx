@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useUpdates } from 'expo-updates';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,6 +15,9 @@ export function Settings({ compact, disabled, onSignOut }: {
   const { t } = useTranslation();
   const [panel, setPanel] = useState<'closed' | 'settings' | 'languages'>('closed');
   const [checking, setChecking] = useState(false);
+  const { isUpdatePending, isDownloading, isStartupProcedureRunning } = useUpdates();
+  const busy = checking || isStartupProcedureRunning || isDownloading;
+  const checkLabel = t(isDownloading ? 'downloadingUpdate' : busy ? 'checkingForUpdates' : 'checkForUpdates');
   const expanded = panel === 'languages';
   const selection = languagePreference();
   const labels = {
@@ -26,7 +30,7 @@ export function Settings({ compact, disabled, onSignOut }: {
   async function check() {
     setChecking(true);
     try {
-      await checkForUpdates(true);
+      await checkForUpdates(isUpdatePending);
     } finally {
       setChecking(false);
     }
@@ -78,12 +82,12 @@ export function Settings({ compact, disabled, onSignOut }: {
             </Pressable>;
           })}
           {(Platform.OS === 'android' || Platform.OS === 'ios') &&
-            <Pressable testID="check-for-updates" accessibilityRole="button" accessibilityLabel={t('checkForUpdates')}
-              accessibilityState={{ busy: checking }} disabled={checking} onPress={check}
+            <Pressable testID="check-for-updates" accessibilityRole="button" accessibilityLabel={checkLabel}
+              accessibilityState={{ busy }} disabled={busy} onPress={check}
               style={({ pressed }) => [s.row, { borderTopWidth: 1, borderTopColor: color.line, marginTop: 8,
-                paddingTop: 14, paddingBottom: 6 }, (pressed || checking) && s.dim]}>
+                paddingTop: 14, paddingBottom: 6 }, (pressed || busy) && s.dim]}>
               <View style={{ flex: 1 }}>
-                <Text style={s.label}>{checking ? t('checkingForUpdates') : t('checkForUpdates')}</Text>
+                <Text style={s.label}>{checkLabel}</Text>
                 {currentVersion && <Text style={s.hint}>{t('currentVersion', { current: currentVersion })}</Text>}
               </View>
               <Icon name="refresh" />

@@ -159,13 +159,16 @@ export function Browser({ workspace, detail, target }: {
   }
   const header = target && (
     <View style={[s.row, { paddingHorizontal: 6, minHeight: height < 500 ? 44 : 55 }]}>
-      <IconButton name="back" label={t('disconnect')} onPress={close} />
+      <IconButton name="back" label={t('backToDetails')} onPress={close} />
       <View style={{ flex: 1 }}>
         <Text style={s.name} numberOfLines={1}>{titleOf(target.vm)}</Text>
         <Text style={s.small}>{target.mode === 'ssh' ? 'SSH' : 'noVNC'}  ·  {target.vm.node} / {target.vm.vmid}</Text>
       </View>
-      {connected && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>{t('connected')}</Text>}
-      {(wide || (full && target.mode === 'console')) && <IconButton
+      {connected && <Pressable accessibilityRole="button" onPress={close}
+        style={({ pressed }) => [s.row, { minHeight: 44, paddingHorizontal: 8 }, pressed && s.dim]}>
+        <Text style={[s.label, { color: color.red }]}>{t('disconnectShort')}</Text>
+      </Pressable>}
+      {(wide || target.mode === 'console') && <IconButton
         label={full ? t(wide ? 'showList' : 'exitFullscreen') : t('fullscreen')} name={full ? 'collapse' : 'expand'}
         onPress={() => setFull(!full)} />}
     </View>

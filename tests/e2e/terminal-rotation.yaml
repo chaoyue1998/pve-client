@@ -1,6 +1,7 @@
 appId: com.pveclient.mobile
 ---
-- assertVisible: "已连接"
+- evalScript: '${output.connected = typeof SESSION !== "undefined" && SESSION === "ssh" ? "断开" : "已连接"}'
+- assertVisible: "${output.connected}"
 - assertVisible: "Control"
 - setOrientation: PORTRAIT
 - waitForAnimationToEnd
@@ -11,11 +12,11 @@ appId: com.pveclient.mobile
       - evalScript: ${output.round = output.round + 1}
       - setOrientation: LANDSCAPE_LEFT
       - waitForAnimationToEnd
-      - assertVisible: "已连接"
+      - assertVisible: "${output.connected}"
       - assertVisible: "Control"
       - takeScreenshot: terminal-landscape-${output.round}
       - setOrientation: PORTRAIT
       - waitForAnimationToEnd
-      - assertVisible: "已连接"
+      - assertVisible: "${output.connected}"
       - assertVisible: "Control"
       - takeScreenshot: terminal-portrait-${output.round}

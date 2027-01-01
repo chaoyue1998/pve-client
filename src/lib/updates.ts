@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { openURL } from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
+import * as Updates from 'expo-updates';
 import { t } from 'i18next';
 import { useEffect } from 'react';
 import { Alert, Platform } from 'react-native';
@@ -9,7 +10,8 @@ import { repository } from './github';
 
 export const currentVersion = Constants.expoConfig?.version;
 const skippedVersionKey = 'updates.skippedVersion';
-let pending: { controller: AbortController; manual: boolean; done: Promise<void> } | undefined;
+let pendingRelease: Promise<string | undefined> | undefined;
+let manualCheck: Promise<void> | undefined;
 
 function versionParts(version: string) {
   const parts = version.split('.').map(Number);
@@ -35,6 +37,25 @@ async function latestUpdate(signal: AbortSignal) {
   return index !== -1 && available[index] > installed[index] ? latest : undefined;
 }
 
+function checkRelease() {
+  if (pendingRelease) return pendingRelease;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  pendingRelease = latestUpdate(controller.signal).finally(() => {
+    clearTimeout(timeout);
+    pendingRelease = undefined;
+  });
+  return pendingRelease;
+}
+
+async function openRelease(latest: string) {
+  try {
+    await openURL(`https://github.com/${repository}/releases/tag/v${latest}`);
+  } catch {
+    Alert.alert(t('openUpdateFailed'), undefined, [{ text: t('ok') }]);
+  }
+}
+
 function promptUpdate(latest: string) {
   Alert.alert(t('updateAvailable'), t('updateVersions', { current: currentVersion, latest }), [
     { text: t('skipVersion'), onPress: () => {
@@ -47,49 +68,57 @@ function promptUpdate(latest: string) {
       }
     } },
     { text: t('later'), style: 'cancel' },
-    { text: t('updateNow'), onPress: async () => {
+    { text: t('updateNow'), onPress: () => openRelease(latest) },
+  ]);
+}
+
+async function prepareHotUpdate(isUpdatePending: boolean) {
+  if (__DEV__ || !Updates.isEnabled) return false;
+  if (isUpdatePending) return true;
+  const check = await Updates.checkForUpdateAsync();
+  if (!check.isAvailable && !check.isRollBackToEmbedded) return false;
+  const update = await Updates.fetchUpdateAsync();
+  return update.isNew || update.isRollBackToEmbedded;
+}
+
+function promptRestart(latest?: string) {
+  Alert.alert(t('hotUpdateReady'), t('hotUpdateRestartHint'), [
+    ...(latest ? [{ text: t('viewRelease', { version: latest }), onPress: () => openRelease(latest) }] : []),
+    { text: t('later'), style: 'cancel' },
+    { text: t('restartNow'), onPress: async () => {
       try {
-        await openURL(`https://github.com/${repository}/releases/tag/v${latest}`);
+        await Updates.reloadAsync();
       } catch {
-        Alert.alert(t('openUpdateFailed'), undefined, [{ text: t('ok') }]);
+        Alert.alert(t('restartFailed'), undefined, [{ text: t('ok') }]);
       }
     } },
   ]);
 }
 
-export function checkForUpdates(manual: boolean): Promise<void> {
-  if (pending) {
-    pending.manual ||= manual;
-    return pending.done;
-  }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  const done = latestUpdate(controller.signal).then(latest => {
-    if (pending?.controller !== controller) return;
-    if (latest) {
-      if (pending.manual || SecureStore.getItem(skippedVersionKey) !== latest) promptUpdate(latest);
-    } else if (pending.manual) {
+export function checkForUpdates(isUpdatePending: boolean) {
+  if (manualCheck) return manualCheck;
+  manualCheck = Promise.allSettled([checkRelease(), prepareHotUpdate(isUpdatePending)]).then(([release, update]) => {
+    const latest = release.status === 'fulfilled' ? release.value : undefined;
+    if (update.status === 'fulfilled' && update.value) {
+      promptRestart(latest);
+    } else if (latest) {
+      promptUpdate(latest);
+    } else if (release.status === 'rejected' || update.status === 'rejected') {
+      Alert.alert(t('updateCheckFailed'), undefined, [{ text: t('ok') }]);
+    } else {
       Alert.alert(t('upToDate'), t('currentVersion', { current: currentVersion }), [{ text: t('ok') }]);
     }
-  }).catch(() => {
-    if (pending?.controller === controller && pending.manual) {
-      Alert.alert(t('updateCheckFailed'), undefined, [{ text: t('ok') }]);
-    }
-  }).finally(() => {
-    clearTimeout(timeout);
-    if (pending?.controller === controller) pending = undefined;
-  });
-  pending = { controller, manual, done };
-  return done;
+  }).finally(() => { manualCheck = undefined; });
+  return manualCheck;
 }
 
 export function useUpdateCheck() {
   useEffect(() => {
     if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
-    void checkForUpdates(false);
-    return () => {
-      pending?.controller.abort();
-      pending = undefined;
-    };
+    let active = true;
+    void checkRelease().then(latest => {
+      if (active && !manualCheck && latest && SecureStore.getItem(skippedVersionKey) !== latest) promptUpdate(latest);
+    }).catch(() => {});
+    return () => { active = false; };
   }, []);
 }

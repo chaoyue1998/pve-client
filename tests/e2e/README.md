@@ -61,11 +61,25 @@ maestro --device "$DEVICE" test tests/e2e/github-star.yaml
 maestro --device "$DEVICE" test -e VERSION="$VERSION" tests/e2e/update-available.yaml
 ```
 
+## 手动热更新
+
+在中文 iOS 和 Android 设备上分别全新安装支持热更新的 Release 包。GitHub 上应无更新的安装包，测试渠道应有一个兼容的热更新。将 `UPDATED_TEXT` 设为仅在更新后登录页出现的一段完整文案，保留「登录」和「设置」入口。
+
+```sh
+maestro --device "$DEVICE" test -e UPDATED_TEXT="$UPDATED_TEXT" tests/e2e/update-ota.yaml
+```
+
+流程从设置手动检查更新，先选「稍后」留在设置页，再次检查并选「立即重启」。重启后应看到新文案，再检查应提示「已是最新版本」。
+
+另用干净设备手测。启动时让测试渠道返回无更新，打开设置后再提供热更新。快速连点「检查更新」应只下载一次并弹出一次提示。下载中断后不应提示已就绪，恢复网络后可重试。若同时有新版安装包和热更新，核对「热更新已就绪」弹窗里的版本按钮能打开 GitHub 安装包页面。
+
 ## 手机
 
 点击实例行只进入详情，应能看到实例状态、CPU、内存、运行时间和 IP 地址。检查 alpha-details 截图，Alpha 的 CPU 使用率应为 25%，已用内存为 1 GiB，总内存为 2 GiB，运行时间约为 1 天 2 小时，地址为 192.0.2.101。检查 bravo-details 截图，普通账号在已停止的 Bravo 详情页只有“直连”入口，点按前不应弹出启动确认。
 
 第一组验证取消信任不会发出登录请求、从详情打开虚拟机控制台、容器启动后打开直连表单并自动填入 IP、断开回到对应详情、正常关机、获取虚拟机 IP 与 SSH 登录。
+
+核对 console-initial 和 terminal 截图，控制台和 SSH 连接成功后，顶部应显示“断开”，不再显示“已连接”。有“全屏”入口时，“断开”应与其相邻。点“断开”应返回实例详情。未连接的 SSH 表单只用左侧“返回详情”箭头退出。
 
 ```sh
 maestro --device "$DEVICE" test tests/e2e/mobile.yaml
@@ -112,7 +126,7 @@ node tests/e2e/check-connections.mjs
 adb -s "$DEVICE" reverse --remove tcp:12223
 ```
 
-打开控制台时应默认使用触控板，工具栏显示“右键”，不再单独显示“滑动移光标…”提示行。核对 trackpad 截图的光标位于右半屏，左侧色带已变白。切回直接触摸后，“右键”消失，第一次点击必须落在左半屏。
+在窄屏 Android 手机和 iPhone 上分别运行。打开控制台时应默认使用触控板，工具栏显示“右键”，不再单独显示“滑动移光标…”提示行。核对 trackpad 截图的光标位于右半屏，左侧色带已变白。点“全屏”后两栏隐藏，核对 trackpad-fullscreen 截图中光标已向左移动。检查脚本会核对远端先收到向左移动，再在新位置收到左键按下和释放。点“显示工具栏”再点“退出全屏”，应保持连接。切回直接触摸后，“右键”消失，第一次点击必须落在左半屏。
 
 另起一次独立会话，确认控制台恢复触控板模式。检查双击产生两次按下和释放、双指轻点触发右键、双指上下滑动触发滚轮、长按拖拽后在新位置释放。观察服务端输出的按钮值，左键为 1，右键为 4，滚轮为 8 或 16，释放为 0。
 
@@ -120,7 +134,7 @@ adb -s "$DEVICE" reverse --remove tcp:12223
 
 Android 和 iOS 均需启用软键盘。点按 SSH、节点 Shell 或 LXC 终端时，键盘上方应只显示 Ghostty 原生快捷栏。点按 ⌃（Control）再输入 c 或 d，分别发送 Ctrl+C 或 Ctrl+D。
 
-在安卓平板上使用豆包输入法的停靠键盘，打开中文界面的测试终端，等提示符出现并唤起键盘。运行 `maestro --device "$DEVICE" test tests/e2e/terminal-rotation.yaml`。对照三轮横竖屏截图，快捷栏底边应紧贴键盘顶边，终端正文应填满快捷栏上方的可用区域，提示符不应变成问号。再收起键盘并重新打开，核对快捷栏随键盘消失和恢复。分别在 LXC、节点 Shell 和 SSH 会话中验证。
+在安卓平板上使用豆包输入法的停靠键盘，打开中文界面的测试终端，等提示符出现并唤起键盘。LXC 和节点 Shell 分别运行 `maestro --device "$DEVICE" test tests/e2e/terminal-rotation.yaml`，SSH 运行 `maestro --device "$DEVICE" test -e SESSION=ssh tests/e2e/terminal-rotation.yaml`。对照三轮横竖屏截图，快捷栏底边应紧贴键盘顶边，终端正文应填满快捷栏上方的可用区域，提示符不应变成问号。再收起键盘并重新打开，核对快捷栏随键盘消失和恢复。
 
 Android 和 iOS 的节点 Shell 流程都会在连接后回到主屏幕 8 秒，再返回原终端。核对返回后仍显示“已连接”，Ctrl+C 有回显，服务端记录只有一次 Shell 登录。真机复测时不要挂载调试器，模拟器可能在进程挂起后仍保留连接。
 

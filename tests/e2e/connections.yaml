@@ -4,7 +4,7 @@ appId: com.pveclient.mobile
 - runFlow: flows/alpha.yaml
 - tapOn: "连接控制台"
 - extendedWaitUntil:
-    visible: "已连接"
+    visible: "断开"
     timeout: 15000
 - assertVisible: "直接触摸模式"
 - assertNotVisible: ".*滑动移光标.*"
@@ -18,13 +18,33 @@ appId: com.pveclient.mobile
     point: "25%,50%"
 - tapOn: "右键"
 - takeScreenshot: trackpad
+- tapOn: "全屏"
+- assertVisible: "显示工具栏"
+- assertNotVisible: "返回详情"
+- assertNotVisible: "断开"
+- assertNotVisible: "Tab"
+- waitForAnimationToEnd
+- swipe:
+    start: "70%,50%"
+    end: "25%,50%"
+    duration: 450
+- tapOn:
+    point: "75%,50%"
+- takeScreenshot: trackpad-fullscreen
+- tapOn: "显示工具栏"
+- assertVisible: "断开"
+- tapOn: "退出全屏"
+- assertNotVisible: "显示工具栏"
+- assertVisible: "全屏"
+- assertVisible: "断开"
 - tapOn: "直接触摸模式"
 - assertVisible: "触控板模式"
 - assertNotVisible: "右键"
 - waitForAnimationToEnd
 - tapOn:
     point: "25%,50%"
-- tapOn: "断开连接"
+- tapOn: "断开"
+- assertVisible: "实例详情"
 - tapOn: "SSH"
 - tapOn: "经 PVE 跳转"
 - assertVisible: "127.0.0.1"
@@ -53,10 +73,11 @@ appId: com.pveclient.mobile
 - tapOn: "信任并连接"
 - assertVisible: '.*192\.0\.2\.101:22.*'
 - tapOn: "信任并连接"
-- assertVisible: "已连接"
+- assertVisible: "断开"
 - runFlow: flows/ctrl-c.yaml
 - takeScreenshot: jump-terminal
-- tapOn: "断开连接"
+- tapOn: "断开"
+- assertVisible: "实例详情"
 - tapOn: "返回列表"
 - runFlow: flows/star.yaml
 - tapOn: "节点"

@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { WebView } from 'react-native-webview';
 
 import { Expired, message, type Problem, problemOf } from '@/lib/pve';
@@ -106,7 +107,7 @@ function Viewer({ vm, client, onConnected, onExpired, full, header, retry }: Con
   </>;
 
   return (
-    <View style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       {(!online || !full) && header}
       <View style={{ flex: 1, backgroundColor: '#06090d' }}>
         <WebView<object> ref={web} style={{ backgroundColor: 'transparent' }} source={viewer}
@@ -121,6 +122,6 @@ function Viewer({ vm, client, onConnected, onExpired, full, header, retry }: Con
         </View>}
       </View>
       {online && <ConsoleControls full={full} header={header} inject={inject} />}
-    </View>
+    </GestureHandlerRootView>
   );
 }

@@ -1,6 +1,7 @@
 appId: com.pveclient.mobile
 ---
 - assertVisible: "SSH 登录"
+- assertNotVisible: "断开"
 - assertVisible: "192.0.2.102"
 - assertVisible:
     id: "ssh-password"

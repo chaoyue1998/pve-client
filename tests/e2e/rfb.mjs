@@ -37,7 +37,6 @@ function colourBars(pixelFormat, clicked, tab) {
 }
 
 export function display(socket, name, record, auditPointer = false) {
-  let buttons = 0;
   let buffer = Buffer.alloc(0);
   let stage = 0;
   let pixels = format;
@@ -57,9 +56,8 @@ export function display(socket, name, record, auditPointer = false) {
       if (buffer.length < length) return;
       const packet = buffer.subarray(0, length);
       buffer = buffer.subarray(length);
-      if (auditPointer && stage === 3 && type === 5 && packet[1] !== buttons) {
-        buttons = packet[1];
-        record({ buttons, x: packet.readUInt16BE(2), y: packet.readUInt16BE(4) });
+      if (auditPointer && stage === 3 && type === 5) {
+        record({ buttons: packet[1], x: packet.readUInt16BE(2), y: packet.readUInt16BE(4) });
       }
       if (stage === 0) {
         if (!packet.equals(version)) return socket.close(1002, 'expected RFB 3.8');

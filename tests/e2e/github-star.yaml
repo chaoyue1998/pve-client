@@ -5,7 +5,9 @@ appId: com.pveclient.mobile
 - runFlow: flows/alpha.yaml
 - tapOn: "SSH"
 - assertVisible: "SSH 登录"
-- tapOn: "断开连接"
+- assertNotVisible: "断开"
+- tapOn: "返回详情"
+- assertVisible: "实例详情"
 - tapOn: "返回列表"
 - assertVisible: "实例"
 - assertNotVisible: "支持 PVE Client"
@@ -24,9 +26,9 @@ appId: com.pveclient.mobile
 - runFlow: flows/alpha.yaml
 - tapOn: "连接控制台"
 - extendedWaitUntil:
-    visible: "已连接"
+    visible: "断开"
     timeout: 15000
-- tapOn: "断开连接"
+- tapOn: "断开"
 - assertVisible: "实例详情"
 - tapOn: "返回列表"
 - assertVisible: "实例"
