@@ -157,7 +157,19 @@ export function Browser({ workspace, detail, target }: {
     if (target) close();
     else if (!detail) router.push('/details');
   }
-  const Viewport = target?.mode === 'ssh' ? Ssh : Console;
+  const header = target && (
+    <View style={[s.row, { paddingHorizontal: 6, minHeight: height < 500 ? 44 : 55 }]}>
+      <IconButton name="back" label={t('disconnect')} onPress={close} />
+      <View style={{ flex: 1 }}>
+        <Text style={s.name} numberOfLines={1}>{titleOf(target.vm)}</Text>
+        <Text style={s.small}>{target.mode === 'ssh' ? 'SSH' : 'noVNC'}  ·  {target.vm.node} / {target.vm.vmid}</Text>
+      </View>
+      {connected && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>{t('connected')}</Text>}
+      {(wide || (full && target.mode === 'console')) && <IconButton
+        label={full ? t(wide ? 'showList' : 'exitFullscreen') : t('fullscreen')} name={full ? 'collapse' : 'expand'}
+        onPress={() => setFull(!full)} />}
+    </View>
+  );
   return (
     <SafeAreaView style={s.fill}>
       <View style={{ flexDirection: 'row', flex: 1 }}>
@@ -168,18 +180,14 @@ export function Browser({ workspace, detail, target }: {
         {target ? (
           <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding"
             enabled={process.env.EXPO_OS !== 'android' || target.mode !== 'ssh' || !connected}>
-            <View style={[s.row, { paddingHorizontal: 6, minHeight: height < 500 ? 44 : 55 }]}>
-              <IconButton name="back" label={t('disconnect')} onPress={close} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.name} numberOfLines={1}>{titleOf(target.vm)}</Text>
-                <Text style={s.small}>{target.mode === 'ssh' ? 'SSH' : 'noVNC'}  ·  {target.vm.node} / {target.vm.vmid}</Text>
-              </View>
-              {connected && <Text style={[s.small, { color: color.green, paddingRight: 8 }]}>{t('connected')}</Text>}
-              {wide && <IconButton label={full ? t('showList') : t('fullscreen')} name={full ? 'collapse' : 'expand'}
-                onPress={() => setFull(!full)} />}
-            </View>
-            <Viewport key={target.mode + target.vm.vmid} vm={target.vm} client={workspace.client}
-              onConnected={setConnected} onExpired={workspace.logout} />
+            {target.mode === 'ssh' ? <>
+              {header}
+              <Ssh key={target.vm.vmid} vm={target.vm} client={workspace.client}
+                onConnected={setConnected} onExpired={workspace.logout} />
+            </> : (
+              <Console key={target.vm.vmid} vm={target.vm} client={workspace.client} full={full} header={header}
+                onConnected={setConnected} onExpired={workspace.logout} />
+            )}
           </KeyboardAvoidingView>
         ) : detail ? (
           <GuestDetails key={detail.vmid} vm={detail} workspace={workspace} back={close} />

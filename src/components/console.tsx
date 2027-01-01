@@ -1,12 +1,13 @@
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 import { Expired, message, type Problem, problemOf } from '@/lib/pve';
 import { transport } from '@/lib/transport';
 import type { ConnectionProps } from './browser';
-import { color, IconButton, KeyBar, Primary, styles as s } from './ui';
+import { ConsoleControls } from './console-controls';
+import { color, Primary, styles as s } from './ui';
 
 const viewer = {
   html: `<!doctype html><html><head>
@@ -19,18 +20,19 @@ const viewer = {
 
 let nextId = 0;
 
-export function Console(props: ConnectionProps) {
+type ConsoleProps = ConnectionProps & { full: boolean; header: ReactNode };
+
+export function Console(props: ConsoleProps) {
   const [attempt, retry] = useState(0);
   return <Viewer {...props} key={attempt} retry={() => retry(attempt + 1)} />;
 }
 
-function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps & { retry: () => void }) {
+function Viewer({ vm, client, onConnected, onExpired, full, header, retry }: ConsoleProps & {
+  retry: () => void;
+}) {
   const { t } = useTranslation();
   const [id] = useState(() => String(++nextId));
   const web = useRef<WebView<object>>(null);
-  const keyboard = useRef<ComponentRef<typeof TextInput>>(null);
-  const [zoom, setZoom] = useState(false);
-  const [trackpad, setTrackpad] = useState(true);
   const [online, setOnline] = useState(false);
   const [error, setError] = useState<Problem>();
   const active = useRef(true);
@@ -69,10 +71,6 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
     return () => clearTimeout(timeout);
   }, [online, error, end]);
 
-  useEffect(() => {
-    if (online) inject('trackpad', trackpad ? '1' : '');
-  }, [online, trackpad, inject]);
-
   async function handle(payload: string) {
     if (!active.current) return;
     try {
@@ -99,15 +97,17 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
     }
   }
 
-  if (error) return (
+  if (error) return <>
+    {header}
     <View style={s.center}>
       <Text style={s.warning}>{message(t, error)}</Text>
       <View style={{ width: 180 }}><Primary label={t('reconnect')} onPress={retry} /></View>
     </View>
-  );
+  </>;
 
   return (
     <View style={{ flex: 1 }}>
+      {(!online || !full) && header}
       <View style={{ flex: 1, backgroundColor: '#06090d' }}>
         <WebView<object> ref={web} style={{ backgroundColor: 'transparent' }} source={viewer}
           onMessage={e => void handle(e.nativeEvent.data)} scrollEnabled={false} bounces={false}
@@ -120,28 +120,7 @@ function Viewer({ vm, client, onConnected, onExpired, retry }: ConnectionProps &
           <ActivityIndicator color={color.orange} /><Text style={s.hint}>{t('actions.console')}…</Text>
         </View>}
       </View>
-      {online && <View style={[s.row, { paddingLeft: 6, gap: 0 }]}>
-        <TextInput ref={keyboard} style={{ width: 1, height: 1, position: 'absolute', opacity: 0 }}
-          accessibilityLabel={t('consoleKeyboard')} autoCorrect={false} autoCapitalize="none" autoComplete="off"
-          value="" onChangeText={value => inject('text', value)}
-          onKeyPress={e => { if (e.nativeEvent.key === 'Backspace') inject('key', 'Backspace'); }}
-          submitBehavior="submit" onSubmitEditing={() => inject('key', 'Enter')} />
-        <IconButton label={t('keyboard')} name="keyboard" tint={color.orange}
-          onPress={() => keyboard.current?.isFocused() ? keyboard.current.blur() : keyboard.current?.focus()} />
-        <IconButton label={zoom ? t('fit') : t('actualSize')} name={zoom ? 'fit' : 'zoom'}
-          onPress={() => { setZoom(!zoom); inject('zoom', zoom ? '' : '1'); }} />
-        <IconButton label={trackpad ? t('directTouch') : t('trackpad')} name="mouse"
-          tint={trackpad ? color.orange : color.dim}
-          onPress={() => setTrackpad(value => !value)} />
-        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false}>
-          {trackpad && <Pressable accessibilityRole="button" onPress={() => inject('rightClick')}
-            style={[s.key, { alignSelf: 'center' }]}>
-            <Text style={s.label}>{t('rightClick')}</Text>
-          </Pressable>}
-          <KeyBar keys={['Esc', 'Tab', 'Enter', '←', '↑', '↓', '→', 'Del', 'Ctrl+Alt+Del']}
-            onKey={key => inject('key', key)} />
-        </ScrollView>
-      </View>}
+      {online && <ConsoleControls full={full} header={header} inject={inject} />}
     </View>
   );
 }

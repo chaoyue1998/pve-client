@@ -13,20 +13,38 @@ appId: com.pveclient.mobile
 - waitForAnimationToEnd
 - assertVisible: "已连接"
 - assertVisible: "Bravo"
+- assertNotVisible: "显示工具栏"
 - takeScreenshot: tablet-landscape
 - tapOn: "全屏"
 - assertNotVisible: "Bravo"
+- assertNotVisible: "断开连接"
+- assertNotVisible: "Tab"
+- assertVisible: "显示工具栏"
+- assertVisible: "键盘"
+- tapOn: "原始大小"
+- tapOn: "适应屏幕"
+- assertVisible: "原始大小"
 - waitForAnimationToEnd
 - takeScreenshot: console-initial
 - tapOn:
     point: "50%,50%"
+- tapOn: "显示工具栏"
+- assertVisible: "隐藏工具栏"
+- assertVisible: "断开连接"
 - tapOn: "Tab"
+- extendedWaitUntil:
+    notVisible: "Tab"
+    timeout: 6000
+- assertNotVisible: "断开连接"
+- assertVisible: "显示工具栏"
 - waitForAnimationToEnd
 - takeScreenshot: console
 - setOrientation: PORTRAIT
+- tapOn: "显示工具栏"
 - assertVisible: "已连接"
 - tapOn: "断开连接"
 - assertVisible: "实例详情"
+- assertNotVisible: "显示工具栏"
 - assertNotVisible: "支持 PVE Client"
 - assertVisible: "Bravo"
 - runFlow: flows/bravo.yaml
