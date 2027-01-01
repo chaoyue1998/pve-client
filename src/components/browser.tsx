@@ -71,7 +71,7 @@ function Inventory({ workspace: w, selected, onSelect }: {
             {!!query && <IconButton name="close" label={t('clearSearch')} onPress={() => setQuery('')} />}
           </View>
         ) : (
-          <Text style={[s.title, { flex: 1, fontSize: 24 }]}>{t('instances')}</Text>
+          <Text style={[s.title, { flex: 1, fontSize: 24 }]}>PVE Client</Text>
         )}
         <IconButton name="search" label={t(searching ? 'closeSearch' : 'search')} onPress={toggleSearch}
           tint={searching ? color.orange : undefined} />

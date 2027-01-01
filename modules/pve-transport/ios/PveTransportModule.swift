@@ -105,7 +105,7 @@ public final class PveTransportModule: Module {
   private var heartbeats: [String: DispatchSourceTimer] = [:]
   private var probes: [String: DispatchWorkItem] = [:]
   private var requests = Set<URLSession>()
-  @MainActor private var shellTask = UIBackgroundTaskIdentifier.invalid
+  @MainActor private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
   public func definition() -> ModuleDefinition {
     Name("PveTransport")
@@ -122,7 +122,7 @@ public final class PveTransportModule: Module {
 
     OnAppEntersForeground {
       transportQueue.async {
-        self.updateShellTask()
+        self.updateBackgroundTask()
         for id in self.heartbeats.keys {
           self.heartbeat(id, verify: true)
         }
@@ -152,11 +152,12 @@ public final class PveTransportModule: Module {
       task.maximumMessageSize = 32 * 1024 * 1024
       delegate.emit = { [weak self, weak task] type, data in
         guard let self, let task, self.sockets[id]?.task === task else { return }
+        if type == "open" && !id.hasPrefix("shell-") { self.startHeartbeat(id) }
         if type == "close" || type == "error" { self.close(id) }
         self.sendEvent("socket", ["id": id, "type": type, "data": data])
       }
       self.sockets[id] = (session, task)
-      if id.hasPrefix("shell-") { self.updateShellTask() }
+      self.updateBackgroundTask()
       task.resume()
       promise.resolve()
     }.runOnQueue(transportQueue)
@@ -165,13 +166,7 @@ public final class PveTransportModule: Module {
       guard id.hasPrefix("shell-"), self.sockets[id] != nil else {
         return promise.reject("ERR_CONSOLE_DISCONNECTED", "WebSocket disconnected")
       }
-      if self.heartbeats[id] == nil {
-        let timer = DispatchSource.makeTimerSource(queue: transportQueue)
-        timer.schedule(deadline: .now() + 30, repeating: 30)
-        timer.setEventHandler { [weak self] in self?.heartbeat(id) }
-        self.heartbeats[id] = timer
-        timer.activate()
-      }
+      self.startHeartbeat(id)
       promise.resolve()
     }.runOnQueue(transportQueue)
 
@@ -226,6 +221,15 @@ public final class PveTransportModule: Module {
     }.resume()
   }
 
+  private func startHeartbeat(_ id: String) {
+    guard heartbeats[id] == nil else { return }
+    let timer = DispatchSource.makeTimerSource(queue: transportQueue)
+    timer.schedule(deadline: .now() + 30, repeating: 30)
+    timer.setEventHandler { [weak self] in self?.heartbeat(id) }
+    heartbeats[id] = timer
+    timer.activate()
+  }
+
   private func heartbeat(_ id: String, verify: Bool = false) {
     guard let task = sockets[id]?.task else { return }
     let fail: @Sendable () -> Void = { [weak self, weak task] in
@@ -233,8 +237,14 @@ public final class PveTransportModule: Module {
       self.close(id)
       self.sendEvent("socket", ["id": id, "type": "error"])
     }
-    task.send(.data(Data("2".utf8))) { error in
-      if error != nil { transportQueue.async(execute: fail) }
+    if id.hasPrefix("shell-") {
+      task.send(.data(Data("2".utf8))) { error in
+        if error != nil { transportQueue.async(execute: fail) }
+      }
+    } else if !verify {
+      task.sendPing { error in
+        if error != nil { transportQueue.async(execute: fail) }
+      }
     }
     guard verify else { return }
     let timeout = DispatchWorkItem(block: fail)
@@ -249,31 +259,31 @@ public final class PveTransportModule: Module {
     }
   }
 
-  private func updateShellTask() {
-    let hasShell = sockets.keys.contains { $0.hasPrefix("shell-") }
+  private func updateBackgroundTask() {
+    let hasSocket = !sockets.isEmpty
     DispatchQueue.main.async { [self] in
-      guard hasShell else {
-        endShellTask()
+      guard hasSocket else {
+        endBackgroundTask()
         return
       }
-      guard shellTask == .invalid else { return }
-      shellTask = UIApplication.shared.beginBackgroundTask(withName: "PVE Shell") { [weak self] in
-        self?.endShellTask()
+      guard backgroundTask == .invalid else { return }
+      backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "PVE session") { [weak self] in
+        self?.endBackgroundTask()
       }
     }
   }
 
-  @MainActor private func endShellTask() {
-    guard shellTask != .invalid else { return }
-    UIApplication.shared.endBackgroundTask(shellTask)
-    shellTask = .invalid
+  @MainActor private func endBackgroundTask() {
+    guard backgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(backgroundTask)
+    backgroundTask = .invalid
   }
 
   private func close(_ id: String) {
     guard let socket = sockets.removeValue(forKey: id) else { return }
     heartbeats.removeValue(forKey: id)?.cancel()
     probes.removeValue(forKey: id)?.cancel()
-    if id.hasPrefix("shell-") { updateShellTask() }
+    updateBackgroundTask()
     socket.task.cancel(with: .goingAway, reason: nil)
     socket.session.invalidateAndCancel()
   }

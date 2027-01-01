@@ -1,0 +1,32 @@
+appId: com.pveclient.mobile
+---
+- runFlow: flows/login.yaml
+- runFlow: flows/alpha.yaml
+- tapOn: "连接控制台"
+- extendedWaitUntil:
+    visible: "断开"
+    timeout: 15000
+- runFlow: flows/background.yaml
+- assertVisible: "断开"
+- tapOn: "Tab"
+- waitForAnimationToEnd
+- takeScreenshot: vnc-retained
+- pressKey: Home
+- waitForAnimationToEnd
+- evalScript: ${output.dropped = http.post('http://127.0.0.1:18444/drop/1', {body:''}).ok}
+- assertTrue: ${output.dropped}
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "断开"
+    timeout: 15000
+- assertNotVisible: "重新连接"
+- tapOn: "Tab"
+- waitForAnimationToEnd
+- takeScreenshot: vnc-reconnected
+- tapOn: "断开"
+- assertVisible: "实例详情"
+- runFlow: flows/background.yaml
+- assertVisible: "实例详情"
+- assertVisible: "连接控制台"
+- assertNotVisible: "断开"

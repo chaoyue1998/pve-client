@@ -1,0 +1,11 @@
+appId: com.pveclient.mobile
+---
+- pressKey: Home
+- evalScript: ${output.resumeAt = Date.now() + 8000}
+- repeat:
+    while:
+      true: ${Date.now() < output.resumeAt}
+    commands:
+      - waitForAnimationToEnd
+- launchApp:
+    stopApp: false

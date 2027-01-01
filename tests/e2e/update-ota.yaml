@@ -7,18 +7,19 @@ appId: com.pveclient.mobile
 - assertNotVisible: '\Q${UPDATED_TEXT}\E'
 - tapOn: "设置"
 - assertVisible: "语言"
-- assertNotVisible: "热更新已就绪"
+- assertNotVisible: "更新已完成"
 - tapOn: "检查更新"
 - extendedWaitUntil:
-    visible: "热更新已就绪"
+    visible: "更新已完成"
     timeout: 120000
+- assertVisible: "重启应用后，更新即可生效。"
 - assertVisible: "立即重启"
 - tapOn: "稍后"
-- assertNotVisible: "热更新已就绪"
+- assertNotVisible: "更新已完成"
 - assertVisible: "语言"
 - tapOn: "检查更新"
 - extendedWaitUntil:
-    visible: "热更新已就绪"
+    visible: "更新已完成"
     timeout: 30000
 - tapOn: "立即重启"
 - extendedWaitUntil:

@@ -54,7 +54,7 @@ appId: com.pveclient.mobile
 - assertVisible: "Alpha"
 - assertVisible: "Nodes"
 - assertNotVisible: "Sign out"
-- assertVisible: "Instances"
+- assertVisible: "PVE Client"
 - takeScreenshot: inventory-en
 - tapOn: "Alpha"
 - assertVisible: "Instance details"

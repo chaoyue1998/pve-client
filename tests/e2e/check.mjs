@@ -5,6 +5,15 @@ https.get('https://127.0.0.1:18443/events', { rejectUnauthorized: false }, res =
   let body = '';
   res.on('data', chunk => { body += chunk; });
   res.on('end', () => {
+    if (process.argv[2] === 'vnc-reconnect') {
+      deepStrictEqual(JSON.parse(body).data, [
+        'login', 'Alpha vncproxy', 'VNC upgrade', 'Alpha frame', 'Alpha Tab',
+        'Alpha dropped', 'Alpha closed', 'background wait ended',
+        'Alpha vncproxy', 'VNC upgrade', 'Alpha frame', 'Alpha Tab', 'Alpha closed',
+      ]);
+      console.log('Alpha stayed connected, reconnected once after a drop and stayed closed after disconnect.');
+      return;
+    }
     const reconnect = process.argv[2] === 'lxc-reconnect';
     if (process.argv[2] === 'lxc' || reconnect) {
       const events = JSON.parse(body).data;

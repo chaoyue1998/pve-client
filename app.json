@@ -2,7 +2,7 @@
   "expo": {
     "name": "PVE Client",
     "slug": "pve_client",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "extra": { "eas": { "projectId": "8e8be95e-e928-4415-a27b-07930ce2963a" } },
     "runtimeVersion": { "policy": "appVersion" },
     "updates": {
@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.pveclient.mobile",
-      "versionCode": 12,
+      "versionCode": 13,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/pve-foreground.png"

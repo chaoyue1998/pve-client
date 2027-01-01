@@ -79,11 +79,11 @@ class PveTransportModule : Module() {
     .retryOnConnectionFailure(false)
     .build()
 
-  private fun startShellService() {
-    if (shells.isEmpty() || serviceContext != null) return
+  private fun startSessionService() {
+    if (sockets.isEmpty() || serviceContext != null) return
     val context = appContext.reactContext?.applicationContext ?: return
     try {
-      ContextCompat.startForegroundService(context, Intent(context, ShellService::class.java))
+      ContextCompat.startForegroundService(context, Intent(context, SessionService::class.java))
       serviceContext = context
     } catch (_: IllegalStateException) {
       return
@@ -99,10 +99,10 @@ class PveTransportModule : Module() {
 
   private fun removeSocket(id: String): WebSocket? {
     val socket = sockets.remove(id) ?: return null
-    if (shells.remove(socket) && shells.isEmpty()) {
-      handler.removeCallbacks(heartbeat)
+    if (shells.remove(socket) && shells.isEmpty()) handler.removeCallbacks(heartbeat)
+    if (sockets.isEmpty()) {
       releaseWakeLock()
-      serviceContext?.let { it.stopService(Intent(it, ShellService::class.java)) }
+      serviceContext?.let { it.stopService(Intent(it, SessionService::class.java)) }
       serviceContext = null
     }
     return socket
@@ -127,7 +127,7 @@ class PveTransportModule : Module() {
       synchronized(sockets) {
         val power = serviceContext?.getSystemService(PowerManager::class.java)
         if (power != null && wakeLock == null) {
-          wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PVEClient:Shell").apply {
+          wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PVEClient:Session").apply {
             setReferenceCounted(false)
             acquire(TimeUnit.MINUTES.toMillis(15))
           }
@@ -137,7 +137,7 @@ class PveTransportModule : Module() {
     OnActivityEntersForeground {
       synchronized(sockets) {
         releaseWakeLock()
-        startShellService()
+        startSessionService()
       }
     }
     AsyncFunction("fingerprint") { origin: String, promise: Promise ->
@@ -151,9 +151,7 @@ class PveTransportModule : Module() {
         header("Cookie", cookie)
         header("Sec-WebSocket-Protocol", "binary")
       }
-      val transport = client(LeafTrust(pin)).newBuilder().apply {
-        if (id.startsWith("shell-")) pingInterval(15, TimeUnit.SECONDS)
-      }.build()
+      val transport = client(LeafTrust(pin)).newBuilder().pingInterval(15, TimeUnit.SECONDS).build()
       synchronized(sockets) {
         removeSocket(id)?.cancel()
         sockets[id] = transport.newWebSocket(request, ConsoleListener(id))
@@ -162,10 +160,7 @@ class PveTransportModule : Module() {
     AsyncFunction("keepShellAlive") { id: String ->
       synchronized(sockets) {
         val socket = sockets[id] ?: throw CodedException("ERR_CONSOLE_DISCONNECTED", "WebSocket disconnected", null)
-        if (shells.add(socket) && shells.size == 1) {
-          handler.postDelayed(heartbeat, 30000)
-          startShellService()
-        }
+        if (shells.add(socket) && shells.size == 1) handler.postDelayed(heartbeat, 30000)
       }
     }
     AsyncFunction("send") { id: String, data: String ->
@@ -229,6 +224,7 @@ class PveTransportModule : Module() {
     private fun emit(socket: WebSocket, type: String, data: String? = null) {
       synchronized(sockets) {
         if (sockets[id] !== socket) return
+        if (type == "open") startSessionService()
         if (type == "close" || type == "error") removeSocket(id)
         sendEvent("socket", mapOf("id" to id, "type" to type, "data" to data))
       }

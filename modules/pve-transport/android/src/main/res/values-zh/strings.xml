@@ -1,4 +1,4 @@
 <resources>
-  <string name="pve_shell_channel">终端会话</string>
-  <string name="pve_shell_active">终端已连接</string>
+  <string name="pve_session_channel">终端和控制台会话</string>
+  <string name="pve_session_active">PVE 会话进行中</string>
 </resources>

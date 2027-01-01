@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { WebView } from 'react-native-webview';
 
@@ -24,8 +24,9 @@ let nextId = 0;
 type ConsoleProps = ConnectionProps & { full: boolean; header: ReactNode };
 
 export function Console(props: ConsoleProps) {
-  const [attempt, retry] = useState(0);
-  return <Viewer {...props} key={attempt} retry={() => retry(attempt + 1)} />;
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
+  return <Viewer {...props} key={attempt} retry={retry} />;
 }
 
 function Viewer({ vm, client, onConnected, onExpired, full, header, retry }: ConsoleProps & {
@@ -37,6 +38,7 @@ function Viewer({ vm, client, onConnected, onExpired, full, header, retry }: Con
   const [online, setOnline] = useState(false);
   const [error, setError] = useState<Problem>();
   const active = useRef(true);
+  const resuming = useRef(false);
   const pending = useRef<Awaited<ReturnType<typeof client.console>> | null>(null);
   const inject = useCallback((type: string, data = '') => {
     web.current?.injectJavaScript('window.receive(' + JSON.stringify(type) + ',' + JSON.stringify(data) + ');true;');
@@ -47,8 +49,26 @@ function Viewer({ vm, client, onConnected, onExpired, full, header, retry }: Con
     pending.current = null;
     void transport.close(id);
     onConnected(false);
-    setError(reason);
-  }, [id, onConnected]);
+    if (resuming.current && (reason === 'consoleDisconnected' || reason === 'consoleSend' || reason === 'consoleClosed')) {
+      if (AppState.currentState === 'active') retry();
+    } else setError(reason);
+  }, [id, onConnected, retry]);
+
+  useEffect(() => {
+    if (!online || error) return;
+    let timeout: ReturnType<typeof setTimeout>;
+    resuming.current = AppState.currentState !== 'active';
+    const sub = AppState.addEventListener('change', state => {
+      clearTimeout(timeout);
+      if (state !== 'active') resuming.current = true;
+      else if (!active.current) retry();
+      else timeout = setTimeout(() => { resuming.current = false; }, 30000);
+    });
+    return () => {
+      sub.remove();
+      clearTimeout(timeout);
+    };
+  }, [online, error, retry]);
 
   useEffect(() => {
     active.current = true;
@@ -56,7 +76,10 @@ function Viewer({ vm, client, onConnected, onExpired, full, header, retry }: Con
       if (frame.id !== id || !active.current) return;
       if (frame.type === 'error' || frame.type === 'close') {
         end('consoleDisconnected');
-      } else inject(frame.type, frame.data);
+      } else {
+        if (resuming.current && AppState.currentState === 'active') resuming.current = false;
+        inject(frame.type, frame.data);
+      }
     });
     return () => {
       active.current = false;

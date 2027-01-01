@@ -2,6 +2,8 @@ appId: com.pveclient.mobile
 ---
 - setOrientation: PORTRAIT
 - runFlow: flows/login.yaml
+- assertVisible: "PVE Client"
+- assertVisible: "实例"
 - assertVisible: "选择一个实例"
 - runFlow: flows/alpha.yaml
 - tapOn: "连接控制台"

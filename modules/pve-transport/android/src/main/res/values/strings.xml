@@ -1,4 +1,4 @@
 <resources>
-  <string name="pve_shell_channel">Terminal sessions</string>
-  <string name="pve_shell_active">Terminal connected</string>
+  <string name="pve_session_channel">Terminal and console sessions</string>
+  <string name="pve_session_active">PVE session active</string>
 </resources>

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, X509Certificate } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +12,7 @@ import { nodeTerminal, startJumpHost } from './connections.mjs';
 import { lxcTerminal } from './lxc.mjs';
 
 const connections = process.argv[2] === 'connections';
+const vncReconnect = process.argv[2] === 'vnc-reconnect';
 const reconnect = process.argv[2] === 'lxc-reconnect';
 const lxc = process.argv[2] === 'lxc' || reconnect;
 const username = lxc ? 'root@pam' : 'demo@pve';
@@ -28,7 +30,8 @@ try {
 }
 const ticket = `PVE:${username}:ab::abc+/=`;
 const csrf = 'abc123:def+/=';
-const vnc = `PVEVNC:${username}:cd::abc+/=`;
+let vnc = `PVEVNC:${username}:cd::abc+/=`;
+let vncNumber = 0;
 const lab = {
   id: 'node/lab', node: 'lab', type: 'node', status: 'online',
   cpu: 0.375, maxcpu: 8, mem: 8 * 2 ** 30, maxmem: 32 * 2 ** 30, uptime: 273600,
@@ -129,6 +132,10 @@ const api = createServer(tls, async (req, res) => {
       if (vm.type === 'lxc' && method === 'interfaces') return reply([{ name: 'eth0', inet: '192.0.2.102/24' }]);
     }
     if (req.method === 'POST' && method === 'vncproxy' && vm.status === 'running' && form.get('websocket') === '1') {
+      if (vncReconnect) {
+        record(vm.name + ' vncproxy');
+        vnc = `PVEVNC:${username}:${++vncNumber}::abc+/=`;
+      }
       return reply({ port: '5901', ticket: vnc, user: username });
     }
     if (req.method === 'POST' && /^status\/(start|shutdown|reboot|stop)$/.test(method)) {
@@ -142,6 +149,18 @@ const api = createServer(tls, async (req, res) => {
   reply(null, 404);
 });
 const wss = new WebSocketServer({ noServer: true });
+if (vncReconnect) {
+  createHttpServer((req, res) => {
+    if (req.method !== 'POST' || req.url !== '/drop/1') return res.writeHead(404).end();
+    if (vncNumber !== 1 || wss.clients.size !== 1) return res.writeHead(409).end();
+    record('Alpha dropped');
+    for (const ws of wss.clients) ws.terminate();
+    setTimeout(() => {
+      record('background wait ended');
+      res.writeHead(204).end();
+    }, 8000);
+  }).listen(18444, '127.0.0.1');
+}
 api.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'https://localhost');
   if (shellTicket && url.pathname === '/api2/json/nodes/lab/vncwebsocket' && auth(req)
@@ -156,9 +175,13 @@ api.on('upgrade', (req, socket, head) => {
   }
   if (lxc && url.pathname === '/api2/json/nodes/lab/vncwebsocket') record('lab socket rejected');
   const vm = machines.find(vm => url.pathname === '/api2/json/nodes/lab/' + vm.id + '/vncwebsocket');
+  if (vncReconnect) record('VNC upgrade');
   if (vm?.status !== 'running' || !auth(req) || url.searchParams.get('port') !== '5901'
       || url.searchParams.get('vncticket') !== vnc || req.headers['sec-websocket-protocol'] !== 'binary') return socket.destroy();
-  wss.handleUpgrade(req, socket, head, ws => display(ws, vm.name, record, connections));
+  wss.handleUpgrade(req, socket, head, ws => {
+    if (vncReconnect) ws.on('close', () => record(vm.name + ' closed'));
+    display(ws, vm.name, record, connections);
+  });
 });
 api.listen(18443, '127.0.0.1', () => console.log('PVE 127.0.0.1:18443', new X509Certificate(tls.cert).fingerprint256));
 
